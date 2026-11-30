@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 
-#define VELO_ARR_DEF_CAP        1
+#define VELO_ARR_DEF_CAP        16
 
 typedef union velo_vec_t {
     struct {
