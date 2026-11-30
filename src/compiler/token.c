@@ -159,6 +159,7 @@ velo_token_t* velo_token_parse(const char* filename, const char* content) {
             size_t len = parse_string(c, &str_passed);
             if(!str_passed) {
                 velo_log_err("unterminated string literal \"%.*s\"\n", (int)len, c);
+                pass = 0;
             }
             tok_add(VELO_TOK_STRING, len);
             c += len;
@@ -186,10 +187,15 @@ velo_token_t* velo_token_parse(const char* filename, const char* content) {
         //unknown token
         velo_log_err("invalid token \"%.*s\"\n", 1, c);
         tok_add(VELO_TOK_UNKNOWN, 1);
+        pass = 0;
         c++;
     }
     
     tok_add(VELO_TOK_EOF, 0);
+
+    if(!pass) {
+        goto err;
+    }
 
     return tokens;
 err:

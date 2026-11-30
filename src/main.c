@@ -17,15 +17,17 @@ int main(int argc, char** argv) {
         goto done;
     }
 
-    //super important rawr command
-    if(args.rawr) {
-        res = velo_rawr();
-        goto done;
-    }
-
     //show help
     if(args.help) {
         velo_args_show_help(stdout);
+        goto done;
+    }
+
+    //super important rawr command
+    if(args.rawr) {
+        if(!velo_rawr()) {
+            res = VELO_EXIT_ERR_IO;
+        }
         goto done;
     }
 
@@ -37,18 +39,14 @@ int main(int argc, char** argv) {
     }
 
     //compile each file
-    int32_t passed_tokenization = 1;
     for(size_t i = 0; i < velo_arr_len(args.files); i++) {
-        velo_exit_code_t code = velo_compile(args.files[i].path, args.files[i].content);
-        if(code != VELO_EXIT_OK) {
-            passed_tokenization = 0;
-            res = code;
+        if(!velo_compile(args.files[i].path, args.files[i].content)) {
+            res = VELO_EXIT_ERR_COMPILE;
         }
     }
 
-    //return if tokenization failed on any of the files
-    if(!passed_tokenization) {
-        res = VELO_EXIT_ERR_TOKEN;
+    //return instantly if compilation failed on any of the files
+    if(res != VELO_EXIT_OK) {
         goto done;
     }
 

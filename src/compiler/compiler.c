@@ -2,13 +2,13 @@
 #include "token.h"
 #include "compiler.h"
 
-velo_exit_code_t velo_compile(const char* filename, const char* content) {
-    velo_exit_code_t res = VELO_EXIT_OK;
+int32_t velo_compile(const char* filename, const char* content) {
+    int32_t res = 1;
     velo_token_t* tokens = NULL;
 
     tokens = velo_token_parse(filename, content);
     if(!tokens) {
-        res = VELO_EXIT_ERR_TOKEN;
+        res = 0;
         goto cleanup;
     }
 

@@ -1,4 +1,4 @@
 #pragma once
-#include "common/res.h"
+#include <stdint.h>
 
-velo_exit_code_t velo_compile(const char* filename, const char* content);
+int32_t velo_compile(const char* filename, const char* content);
