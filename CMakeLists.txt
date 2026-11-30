@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.18)
 project(velocc C)
-set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD 17)
 
 set(BINARY "velocc")
 
@@ -13,3 +13,6 @@ file(GLOB_RECURSE SRC "${SRC_DIR}/*.c")
 # executable
 add_executable(${BINARY} ${SRC})
 target_link_libraries(${BINARY} m)
+
+# includes
+include_directories("${SRC_DIR}")
