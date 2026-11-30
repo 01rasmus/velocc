@@ -1,6 +1,7 @@
-#include "common/res.h"
+#include "compiler/compiler.h"
+#include "common/arr.h"
 #include "common/log.h"
-#include "common/vec.h"
+#include "common/res.h"
 #include "cli/args.h"
 #include "cli/rawr.h"
 
@@ -28,9 +29,26 @@ int main(int argc, char** argv) {
         goto done;
     }
 
+    //check if there were any files
     if(velo_arr_len(args.files) == 0) {
         velo_log_err("no input files\n");
         res = VELO_EXIT_ERR_ARGS;
+        goto done;
+    }
+
+    //compile each file
+    int32_t passed_tokenization = 1;
+    for(size_t i = 0; i < velo_arr_len(args.files); i++) {
+        velo_exit_code_t code = velo_compile(args.files[i].path, args.files[i].content);
+        if(code != VELO_EXIT_OK) {
+            passed_tokenization = 0;
+            res = code;
+        }
+    }
+
+    //return if tokenization failed on any of the files
+    if(!passed_tokenization) {
+        res = VELO_EXIT_ERR_TOKEN;
         goto done;
     }
 
