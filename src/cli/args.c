@@ -38,19 +38,7 @@ int32_t velo_args_parse(velo_args_t* args, int argc, char** argv) {
             goto err;
         }
 
-        //it was a source file
-        const char* err = "";
-        velo_file_t file = {
-            .path = arg,
-            .content = velo_str_from_file(arg, &err),
-        };
-
-        if(!file.content) {
-            velo_log_err("could not open file \"%s\": %s\n", arg, err);
-            goto err;
-        }
-
-        if(!velo_arr_push(args->files, file)) {
+        if(!velo_arr_push(args->files, arg)) {
             velo_log_err("out of memory trying to parse command line arguments\n");
             goto err;
         }
@@ -63,9 +51,6 @@ err:
 }
 
 void velo_args_deinit(velo_args_t* args) {
-    for(size_t i = 0; i < velo_arr_len(args->files); i++) {
-        free(args->files[i].content);
-    }
     velo_arr_free(args->files);
 
     //reset

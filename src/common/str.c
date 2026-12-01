@@ -31,7 +31,7 @@ err:
     }
     free(content);
 
-    if(out_err) {
+    if(out_err && errno) {
         *out_err = strerror(errno);
     }
     return NULL;

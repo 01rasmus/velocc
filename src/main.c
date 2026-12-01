@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
 
     //compile each file
     for(size_t i = 0; i < velo_arr_len(args.files); i++) {
-        if(!velo_compile(args.files[i].path, args.files[i].content)) {
+        if(!velo_compile(args.files[i])) {
             res = VELO_EXIT_ERR_COMPILE;
         }
     }
