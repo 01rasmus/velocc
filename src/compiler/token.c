@@ -21,21 +21,72 @@ typedef struct velo_token_match_t {
 #define tok_match(MATCH, TYPE) \
     { .match = (MATCH), .type = (TYPE) }
 
-static const velo_token_match_t string_matches[] = {
-    // 2 byte length tokens
-    tok_match("##", VELO_TOK_HASH_HASH),
+static const velo_token_match_t punctuator_matches[] = {
 
-    // 1 byte length tokens
-    tok_match("#", VELO_TOK_HASH),
-    tok_match(";", VELO_TOK_SEMICOL),
+    //4 lengthed matches
+    tok_match("%:%:", VELO_TOK_HASH_HASH),
+
+    //3 lengthed matches
+    tok_match("<<=", VELO_TOK_LESS_LESS_EQ),
+    tok_match(">>=", VELO_TOK_GREAT_GREAT_EQ),
+    tok_match("...", VELO_TOK_DOT_DOT_DOT),
+
+    //2 lengthed matches
+    tok_match("->", VELO_TOK_DASH_RARROW),
+    tok_match("++", VELO_TOK_PLUS_PLUS),
+    tok_match("--", VELO_TOK_DASH_DASH),
+    tok_match("<<", VELO_TOK_LESS_LESS),
+    tok_match(">>", VELO_TOK_GREAT_GREAT),
+    tok_match("<=", VELO_TOK_LESS_EQ),
+    tok_match(">=", VELO_TOK_GREAT_EQ),
+    tok_match("==", VELO_TOK_EQ_EQ),
+    tok_match("!=", VELO_TOK_BANG_EQ),
+    tok_match("&&", VELO_TOK_AND_AND),
+    tok_match("||", VELO_TOK_BAR_BAR),
+    tok_match("*=", VELO_TOK_STAR_EQ),
+    tok_match("/=", VELO_TOK_SLASH_EQ),
+    tok_match("%=", VELO_TOK_PERCENT_EQ),
+    tok_match("+=", VELO_TOK_PLUS_EQ),
+    tok_match("-=", VELO_TOK_DASH_EQ),
+    tok_match("&=", VELO_TOK_AND_EQ),
+    tok_match("^=", VELO_TOK_UPARR_EQ),
+    tok_match("|=", VELO_TOK_BAR_EQ),
+    tok_match("##", VELO_TOK_HASH_HASH),
+    tok_match("<:", VELO_TOK_BRACKET_OPEN),
+    tok_match(":>", VELO_TOK_BRACKET_CLOSE),
+    tok_match("<%", VELO_TOK_CURLY_OPEN),
+    tok_match("%>", VELO_TOK_CURLY_CLOSE),
+    tok_match("%:", VELO_TOK_HASH),
+
+    //1 lengthed matches
+    tok_match("[", VELO_TOK_BRACKET_OPEN),
+    tok_match("]", VELO_TOK_BRACKET_CLOSE),
     tok_match("(", VELO_TOK_PAREN_OPEN),
     tok_match(")", VELO_TOK_PAREN_CLOSE),
-    tok_match("{", VELO_TOK_CURLY_BRACK_OPEN),
-    tok_match("}", VELO_TOK_CURLY_BRACK_CLOSE),
-    tok_match("<", VELO_TOK_LT),
-    tok_match(">", VELO_TOK_GT),
+    tok_match("{", VELO_TOK_CURLY_OPEN),
+    tok_match("}", VELO_TOK_CURLY_CLOSE),
     tok_match(".", VELO_TOK_DOT),
+    tok_match("&", VELO_TOK_AND),
+    tok_match("*", VELO_TOK_STAR),
+    tok_match("+", VELO_TOK_PLUS),
+    tok_match("-", VELO_TOK_DASH),
+    tok_match("~", VELO_TOK_TILDE),
+    tok_match("!", VELO_TOK_BANG),
+    tok_match("/", VELO_TOK_SLASH),
+    tok_match("%", VELO_TOK_PERCENT),
+    tok_match("<", VELO_TOK_LESS),
+    tok_match(">", VELO_TOK_GREAT),
+    tok_match("^", VELO_TOK_UPARR),
+    tok_match("|", VELO_TOK_BAR),
+    tok_match("?", VELO_TOK_QUESTION),
+    tok_match(":", VELO_TOK_COLON),
+    tok_match(";", VELO_TOK_SEMICOLON),
+    tok_match("=", VELO_TOK_EQ),
+    tok_match(",", VELO_TOK_COMMA),
+    tok_match("#", VELO_TOK_HASH),
 };
+
+_Static_assert(sizeof(punctuator_matches) / sizeof(punctuator_matches[0]) == 54, "Expected 54 C17 punctuators");
 
 static inline int is_horizontal_space(char c) {
     return c == ' ' || c == '\t' || c == '\v' || c == '\f';
@@ -122,38 +173,31 @@ velo_token_t* velo_token_parse(const char* filename, const char* content) {
     while(*c) {
         char ch = *c;
 
-        //check string matches
-        size_t found_match = 0;
-        for(size_t i = 0; i < sizeof(string_matches) / sizeof(*string_matches); i++) {
-            size_t str_len = strlen(string_matches[i].match);
-            if(strncmp(string_matches[i].match, c, str_len) == 0) {
-                tok_add(string_matches[i].type, str_len);
-                found_match = str_len;
-                break;
+        //check spaces
+        if(is_horizontal_space(ch)) {
+            size_t len = parse_spaces(c);
+            tok_add(VELO_TOK_SPACE, len);
+            c += len;
+            continue;
+        }
+
+        //check new lines
+        if(ch == '\n' || ch == '\r') {
+            size_t len = 1;
+            if(ch == '\r' && c[1] == '\n') {
+                len++;
             }
-        }
-        if(found_match) {
-            c += found_match;
-            continue;
-        }
-
-        //check identifiers
-        if(isalpha((unsigned char)ch) || ch == '_') {
-            size_t len = parse_identifier(c);
-            tok_add(VELO_TOK_IDENTIFIER, len);
             c += len;
             continue;
         }
 
-        //check numbers
-        if(isdigit((unsigned char)ch) || (ch == '.' && isdigit((unsigned char)c[1]))) {
-            size_t len = parse_number(c);
-            tok_add(VELO_TOK_PP_NUMBER, len);
-            c += len;
-            continue;
-        }
+        //check comments
 
-        //check strings
+        //check header names
+
+        //check character literal
+
+        //check string literal
         if(ch == '"') {
             int32_t str_passed;
             size_t len = parse_string(c, &str_passed);
@@ -166,27 +210,39 @@ velo_token_t* velo_token_parse(const char* filename, const char* content) {
             continue;
         }
 
-        //spaces
-        if(is_horizontal_space(ch)) {
-            size_t len = parse_spaces(c);
-            tok_add(VELO_TOK_SPACE, len);
+        //check identifiers
+        if(isalpha((unsigned char)ch) || ch == '_') {
+            size_t len = parse_identifier(c);
+            tok_add(VELO_TOK_IDENTIFIER, len);
             c += len;
             continue;
         }
 
-        //new lines
-        if(ch == '\n' || ch == '\r') {
-            size_t len = 1;
-            if(ch == '\r' && c[1] == '\n') {
-                len++;
-            }
+        //check number literal
+        if(isdigit((unsigned char)ch) || (ch == '.' && isdigit((unsigned char)c[1]))) {
+            size_t len = parse_number(c);
+            tok_add(VELO_TOK_PP_NUMBER, len);
             c += len;
+            continue;
+        }
+
+        //check punctuators
+        size_t found_match = 0;
+        for(size_t i = 0; i < sizeof(punctuator_matches) / sizeof(*punctuator_matches); i++) {
+            size_t str_len = strlen(punctuator_matches[i].match);
+            if(strncmp(punctuator_matches[i].match, c, str_len) == 0) {
+                tok_add(punctuator_matches[i].type, str_len);
+                found_match = str_len;
+                break;
+            }
+        }
+        if(found_match) {
+            c += found_match;
             continue;
         }
 
         //unknown token
-        velo_log_err("invalid token \"%.*s\"\n", 1, c);
-        tok_add(VELO_TOK_UNKNOWN, 1);
+        tok_add(VELO_TOK_PP_OTHER, 1);
         pass = 0;
         c++;
     }
