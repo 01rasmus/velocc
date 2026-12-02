@@ -9,9 +9,9 @@ int main(int argc, char** argv) {
 
     //setup
     velo_exit_code_t res = VELO_EXIT_OK;
+    velo_args_t args = velo_args_init();
 
     //parse arguments
-    velo_args_t args = velo_args_init();
     if(!velo_args_parse(&args, argc, argv)) {
         res = VELO_EXIT_ERR_ARGS;
         goto done;

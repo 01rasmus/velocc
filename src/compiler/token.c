@@ -165,7 +165,7 @@ size_t parse_spaces(const char* c) {
     return c - start;
 }
 
-velo_token_t* velo_token_parse(const char* filename, const char* content) {
+velo_token_t* velo_tokenize(const char* filename, const char* content) {
     velo_token_t* tokens = NULL;
     int32_t pass = 1;
 
@@ -243,7 +243,6 @@ velo_token_t* velo_token_parse(const char* filename, const char* content) {
 
         //unknown token
         tok_add(VELO_TOK_PP_OTHER, 1);
-        pass = 0;
         c++;
     }
     

@@ -2,6 +2,7 @@
 #include "common/arr.h"
 #include "common/str.h"
 #include "common/log.h"
+#include "converter.h"
 #include "token.h"
 #include "compiler.h"
 
@@ -24,11 +25,20 @@ int32_t velo_compile(const char* filename) {
     }
 
     //tokenize the contents
-    tokens = velo_token_parse(filename, content);
+    tokens = velo_tokenize(filename, content);
     if(!tokens) {
         res = 0;
         goto cleanup;
     }
+
+    //convert the tokens
+    velo_token_t* converted_tokens = velo_convert_tokens(filename, tokens);
+    if(!converted_tokens) {
+        res = 0;
+        goto cleanup;
+    }
+    velo_arr_free(tokens);
+    tokens = converted_tokens;
 
 cleanup:
     free(content);

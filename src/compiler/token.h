@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 #include <stddef.h>
 
 typedef enum velo_token_type_t {
@@ -7,6 +8,10 @@ typedef enum velo_token_type_t {
     //literals
     VELO_TOK_PP_NUMBER,
     VELO_TOK_STRING,
+    VELO_TOK_INTEGER_CONSTANT,
+    VELO_TOK_FLOAT_CONSTANT,
+    VELO_TOK_DOUBLE_CONSTANT,
+    VELO_TOK_LONG_DOUBLE_CONSTANT,
 
     //punctuators
     VELO_TOK_BRACKET_OPEN,
@@ -69,6 +74,13 @@ typedef struct velo_token_t {
     const char* file;
     const char* str;
     size_t str_len;
+
+    union {
+        uint64_t u;
+        float f;
+        double d;
+        long double ld;
+    } value;
 } velo_token_t;
 
-velo_token_t* velo_token_parse(const char* filename, const char* content);
+velo_token_t* velo_tokenize(const char* filename, const char* content);
