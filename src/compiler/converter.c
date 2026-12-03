@@ -138,7 +138,7 @@ velo_token_t* velo_convert_tokens(const char* filename, const velo_token_t* in) 
             }
 
             case VELO_TOK_PP_OTHER: {
-                velo_log_err("invalid token \"%.*s\"\n", (int)tok.str_len, tok.str);
+                velo_log_err("invalid token '%.*s'\n", (int)tok.str_len, tok.str);
                 break;
             }
 

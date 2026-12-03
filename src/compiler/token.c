@@ -3,6 +3,7 @@
 #include <string.h>
 #include "common/arr.h"
 #include "common/log.h"
+#include "common/str.h"
 #include "token.h"
 
 typedef struct velo_token_match_t {
@@ -94,9 +95,21 @@ static inline int is_horizontal_space(char c) {
 
 size_t parse_identifier(const char* c) {
     const char* start = c;
-    while(*c && (isalnum((unsigned char)*c) || *c == '_')) {
-        c++;
-    }
+    do {
+
+        uint32_t unicode;
+        size_t len = velo_unicode_decode(c, &unicode);
+        if(len == 0) {
+            break;
+        }
+
+        if(!velo_char_is_valid_ident(unicode, c == start, len)) {
+            break;
+        }
+
+        c += len;
+    } while(1);
+
     return c - start;
 }
 
@@ -211,11 +224,15 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
         }
 
         //check identifiers
-        if(isalpha((unsigned char)ch) || ch == '_') {
-            size_t len = parse_identifier(c);
-            tok_add(VELO_TOK_IDENTIFIER, len);
-            c += len;
-            continue;
+        uint32_t unicode;
+        size_t dec_bytes = velo_unicode_decode(c, &unicode);
+        if(dec_bytes) {
+            if(velo_char_is_valid_ident(unicode, 1, dec_bytes)) {
+                size_t len = parse_identifier(c);
+                tok_add(VELO_TOK_IDENTIFIER, len);
+                c += len;
+                continue;
+            }
         }
 
         //check number literal
@@ -242,8 +259,9 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
         }
 
         //unknown token
-        tok_add(VELO_TOK_PP_OTHER, 1);
-        c++;
+        size_t char_len = velo_unicode_decode(c, &unicode);
+        tok_add(VELO_TOK_PP_OTHER, char_len);
+        c += char_len;
     }
     
     tok_add(VELO_TOK_EOF, 0);
