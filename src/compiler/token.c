@@ -93,6 +93,16 @@ static inline int is_horizontal_space(char c) {
     return c == ' ' || c == '\t' || c == '\v' || c == '\f';
 }
 
+static inline size_t is_newline(const char* c) {
+    if(c[0] == '\r' && c[1] == '\n') {
+        return 2;
+    }
+    if(c[0] == '\r' || c[0] == '\n') {
+        return 1;
+    }
+    return 0;
+}
+
 size_t parse_identifier(const char* c) {
     const char* start = c;
     do {
@@ -178,6 +188,46 @@ size_t parse_spaces(const char* c) {
     return c - start;
 }
 
+size_t parse_comment(const char* c) {
+    const char* start = c;
+    c++;
+
+    switch(*c) {
+        case '/': {
+            do {
+                if(!(*c)) {
+                    break;
+                }
+
+                size_t len = is_newline(c);
+                if(len) {
+                    c += len;
+                    break;
+                }
+                c++;
+            } while (1);
+            break;
+        }
+        case '*': {
+            do {
+                if(!*c) {
+                    break;
+                }
+                if(c[0] == '*' && c[1] == '/') {
+                    c += 2;
+                    break;
+                }
+                c++;
+            } while(1);
+            break;
+        }
+        default:
+            return 0;
+    }
+
+    return c - start;
+}
+
 velo_token_t* velo_tokenize(const char* filename, const char* content) {
     velo_token_t* tokens = NULL;
     int32_t pass = 1;
@@ -195,16 +245,17 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
         }
 
         //check new lines
-        if(ch == '\n' || ch == '\r') {
-            size_t len = 1;
-            if(ch == '\r' && c[1] == '\n') {
-                len++;
-            }
-            c += len;
+        size_t newline_len = is_newline(c);
+        if(newline_len) {
+            c += newline_len;
             continue;
         }
 
         //check comments
+        if(ch == '/' && (c[1] == '/' || c[1] == '*')) {
+            c += parse_comment(c);
+            continue;
+        }
 
         //check header names
 
