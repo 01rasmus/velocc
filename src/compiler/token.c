@@ -94,7 +94,7 @@ static inline int is_horizontal_space(char c) {
 }
 
 static inline size_t is_newline(const char* c) {
-    if(c[0] == '\r' && c[1] == '\n') {
+    if(strncmp(c, "\r\n", 2) == 0) {
         return 2;
     }
     if(c[0] == '\r' || c[0] == '\n') {
