@@ -7,13 +7,13 @@
 #include "token.h"
 
 typedef struct velo_token_match_t {
-    const char* match;
+    const char *match;
     velo_token_type_t type;
 } velo_token_match_t;
 
 #define tok_add(TYPE, LEN) \
     do { \
-        if(!velo_arr_push(tokens, ((velo_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN) }))) { \
+        if(!velo_arr_push(tokens, ((velo_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN), .col = col, .line = line }))) { \
             velo_log_err("out of memory parsing \"%s\"", filename); \
             goto err; \
         } \
@@ -21,6 +21,15 @@ typedef struct velo_token_match_t {
 
 #define tok_match(MATCH, TYPE) \
     { .match = (MATCH), .type = (TYPE) }
+
+#define cur_advance(AMOUNT) \
+    size_t cpy_line = line; \
+    size_t cpy_col = col; \
+    if(!velo_str_advance_cur(c, (AMOUNT), &line, &col)) { \
+        velo_log_err("failed to advance cursor from %s:%zu:%zu\n", filename, cpy_line, cpy_col); \
+        goto err; \
+    } \
+    c += (AMOUNT);
 
 static const velo_token_match_t punctuator_matches[] = {
 
@@ -87,24 +96,14 @@ static const velo_token_match_t punctuator_matches[] = {
     tok_match("#", VELO_TOK_HASH),
 };
 
-_Static_assert(sizeof(punctuator_matches) / sizeof(punctuator_matches[0]) == 54, "Expected 54 C17 punctuators");
+_Static_assert(sizeof(punctuator_matches) / sizeof(*punctuator_matches) == 54, "Expected 54 C17 punctuators");
 
 static inline int is_horizontal_space(char c) {
     return c == ' ' || c == '\t' || c == '\v' || c == '\f';
 }
 
-static inline size_t is_newline(const char* c) {
-    if(strncmp(c, "\r\n", 2) == 0) {
-        return 2;
-    }
-    if(c[0] == '\r' || c[0] == '\n') {
-        return 1;
-    }
-    return 0;
-}
-
-size_t parse_identifier(const char* c) {
-    const char* start = c;
+size_t parse_identifier(const char *c) {
+    const char *start = c;
     do {
 
         uint32_t unicode;
@@ -123,8 +122,8 @@ size_t parse_identifier(const char* c) {
     return c - start;
 }
 
-size_t parse_number(const char* c) {
-    const char* start = c;
+size_t parse_number(const char *c) {
+    const char *start = c;
 
     while(*c) {
         char curr = *c;
@@ -145,8 +144,8 @@ size_t parse_number(const char* c) {
     return c - start;
 }
 
-size_t parse_string(const char* c, int32_t* out_passed) {
-    const char* start = c;
+size_t parse_string(const char *c, int32_t *out_passed) {
+    const char *start = c;
     *out_passed = 1;
     
     c++;
@@ -180,16 +179,16 @@ size_t parse_string(const char* c, int32_t* out_passed) {
     return c - start;
 }
 
-size_t parse_spaces(const char* c) {
-    const char* start = c;
+size_t parse_spaces(const char *c) {
+    const char *start = c;
     while(is_horizontal_space(*c)) {
         c++;
     }
     return c - start;
 }
 
-size_t parse_comment(const char* c) {
-    const char* start = c;
+size_t parse_comment(const char *c) {
+    const char *start = c;
     c++;
 
     switch(*c) {
@@ -199,7 +198,7 @@ size_t parse_comment(const char* c) {
                     break;
                 }
 
-                size_t len = is_newline(c);
+                size_t len = velo_str_is_newline(c);
                 if(len) {
                     c += len;
                     break;
@@ -228,11 +227,13 @@ size_t parse_comment(const char* c) {
     return c - start;
 }
 
-velo_token_t* velo_tokenize(const char* filename, const char* content) {
-    velo_token_t* tokens = NULL;
+velo_token_t *velo_tokenize(const char *filename, const char *content) {
+    velo_token_t *tokens = NULL;
     int32_t pass = 1;
 
-    const char* c = content;
+    size_t col = 1;
+    size_t line = 1;
+    const char *c = content;
     while(*c) {
         char ch = *c;
 
@@ -240,20 +241,21 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
         if(is_horizontal_space(ch)) {
             size_t len = parse_spaces(c);
             tok_add(VELO_TOK_SPACE, len);
-            c += len;
+            cur_advance(len);
             continue;
         }
 
         //check new lines
-        size_t newline_len = is_newline(c);
+        size_t newline_len = velo_str_is_newline(c);
         if(newline_len) {
-            c += newline_len;
+            cur_advance(newline_len);
             continue;
         }
 
         //check comments
         if(ch == '/' && (c[1] == '/' || c[1] == '*')) {
-            c += parse_comment(c);
+            size_t len = parse_comment(c);
+            cur_advance(len);
             continue;
         }
 
@@ -266,11 +268,11 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
             int32_t str_passed;
             size_t len = parse_string(c, &str_passed);
             if(!str_passed) {
-                velo_log_err("unterminated string literal \"%.*s\"\n", (int)len, c);
+                velo_log_underlined_err(line, col, filename, c, len, "unterminated string literal");
                 pass = 0;
             }
             tok_add(VELO_TOK_STRING, len);
-            c += len;
+            cur_advance(len);
             continue;
         }
 
@@ -281,7 +283,7 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
             if(velo_char_is_valid_ident(unicode, 1, dec_bytes)) {
                 size_t len = parse_identifier(c);
                 tok_add(VELO_TOK_IDENTIFIER, len);
-                c += len;
+                cur_advance(len);
                 continue;
             }
         }
@@ -290,7 +292,7 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
         if(isdigit((unsigned char)ch) || (ch == '.' && isdigit((unsigned char)c[1]))) {
             size_t len = parse_number(c);
             tok_add(VELO_TOK_PP_NUMBER, len);
-            c += len;
+            cur_advance(len);
             continue;
         }
 
@@ -305,14 +307,14 @@ velo_token_t* velo_tokenize(const char* filename, const char* content) {
             }
         }
         if(found_match) {
-            c += found_match;
+            cur_advance(found_match);
             continue;
         }
 
         //unknown token
         size_t char_len = velo_unicode_decode(c, &unicode);
         tok_add(VELO_TOK_PP_OTHER, char_len);
-        c += char_len;
+        cur_advance(char_len);
     }
     
     tok_add(VELO_TOK_EOF, 0);

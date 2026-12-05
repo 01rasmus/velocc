@@ -5,7 +5,7 @@
 #include "cli/args.h"
 #include "cli/rawr.h"
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
 
     //setup
     velo_exit_code_t res = VELO_EXIT_OK;

@@ -13,14 +13,14 @@ velo_args_t velo_args_init() {
     };
 }
 
-int32_t velo_args_show_help(FILE* stream) {
+int32_t velo_args_show_help(FILE *stream) {
     return fprintf(stream, "velocc - a hobby compiler for an ancient programming language\n\nusage: velocc [options] file...\n") ? 1 : 0;
 }
 
-int32_t velo_args_parse(velo_args_t* args, int argc, char** argv) {
+int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
 
     for(int i = 1; i < argc; i++) {
-        char* arg = argv[i];
+        char *arg = argv[i];
 
         if(strcmp(arg, "--rawr") == 0) {
             args->rawr = 1;
@@ -50,7 +50,7 @@ err:
     return 0;
 }
 
-void velo_args_deinit(velo_args_t* args) {
+void velo_args_deinit(velo_args_t *args) {
     velo_arr_free(args->files);
 
     //reset

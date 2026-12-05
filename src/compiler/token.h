@@ -71,9 +71,11 @@ typedef enum velo_token_type_t {
 
 typedef struct velo_token_t {
     velo_token_type_t type;
-    const char* file;
-    const char* str;
+    const char *file;
+    const char *str;
     size_t str_len;
+    size_t line;
+    size_t col;
 
     union {
         uint64_t u;
@@ -83,4 +85,4 @@ typedef struct velo_token_t {
     } value;
 } velo_token_t;
 
-velo_token_t* velo_tokenize(const char* filename, const char* content);
+velo_token_t *velo_tokenize(const char *filename, const char *content);

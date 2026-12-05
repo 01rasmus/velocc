@@ -6,13 +6,13 @@
 #include "token.h"
 #include "compiler.h"
 
-int32_t velo_compile(const char* filename) {
+int32_t velo_compile(const char *filename) {
     int32_t res = 1;
-    velo_token_t* tokens = NULL;
-    char* content = NULL;
+    velo_token_t *tokens = NULL;
+    char *content = NULL;
 
     //load file
-    const char* err = NULL;
+    const char *err = NULL;
     content = velo_str_from_file(filename, &err);
     if(!content) {
         res = 0;
@@ -32,7 +32,7 @@ int32_t velo_compile(const char* filename) {
     }
 
     //convert the tokens
-    velo_token_t* converted_tokens = velo_convert_tokens(filename, tokens);
+    velo_token_t *converted_tokens = velo_convert_tokens(filename, tokens);
     if(!converted_tokens) {
         res = 0;
         goto cleanup;

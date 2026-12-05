@@ -23,5 +23,5 @@ typedef union velo_vec_t {
 #define velo_arr_cap(ARR) \
     ((ARR) ? velo_arr_head(ARR)->capacity : 0)
 
-void* velo_arr_maybe_realloc(void* array, size_t item_size);
-void velo_arr_free(void* array);
+void *velo_arr_maybe_realloc(void *array, size_t item_size);
+void velo_arr_free(void *array);

@@ -1,5 +1,6 @@
 #pragma once
 #include <stdio.h>
+#include <string.h>
 
 #define VELO_NAME             "velocc"
 #define VELO_RESET            "\x1B[0m"
@@ -21,3 +22,18 @@
 
 #define velo_log_err(...) \
     fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_RED "error: " VELO_RESET __VA_ARGS__)
+
+void velo_log_underlined_err(size_t line, size_t col, const char *file, const char *start, size_t underlined_length, const char *format, ...);
+
+/**
+ * the `TOKEN` argument has to be token-like.
+ * Meaning, it has to have the following member vars:
+ * 
+ * - size_t line;           // the source line
+ * - size_t col;            // the source column
+ * - const char *file;      // the source filename
+ * - const char *str;       // the start pointer to the token's string in the source content
+ * - size_t str_len;        // the length of that token's string in the source content
+ */
+#define velo_log_token_err(TOKEN, ...) \
+    velo_log_underlined_err((TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, __VA_ARGS__);

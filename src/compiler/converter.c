@@ -9,7 +9,7 @@
 
 _Static_assert(sizeof(uintmax_t) >= 8, "the host system has to support at least 64-bit integers");
 
-static inline int32_t convert_integer(const velo_token_t* in, const char* str, velo_token_t* out) {
+static inline int32_t convert_integer(const velo_token_t *in, const char *str, velo_token_t *out) {
     velo_log_warn("todo: integer conversions aren't supported yet\n");
     *out = *in;
     out->type = VELO_TOK_INTEGER_CONSTANT;
@@ -17,14 +17,14 @@ static inline int32_t convert_integer(const velo_token_t* in, const char* str, v
     return 1;
 }
 
-static inline int32_t convert_float(const velo_token_t* in, const char* str, velo_token_t* out) {
+static inline int32_t convert_float(const velo_token_t *in, const char *str, velo_token_t *out) {
     
     //we use the in token as a template
     *out = *in;
 
     errno = 0;
 
-    char* end;
+    char *end;
     char suffix = str[in->str_len - 1];
     ptrdiff_t number_part_len = in->str_len;
     switch(suffix) {
@@ -56,7 +56,7 @@ static inline int32_t convert_float(const velo_token_t* in, const char* str, vel
     }
 
     if(end == str || end - str != number_part_len) {
-        velo_log_err("invalid floating point number '%s'\n", str);
+        velo_log_token_err(in ,"invalid floating point number '%s'", str);
         return 0;
     }
 
@@ -68,10 +68,10 @@ static inline int32_t convert_float(const velo_token_t* in, const char* str, vel
     return 1;
 }
 
-int32_t velo_convert_pp_number(const velo_token_t* in, velo_token_t* out) {
+int32_t velo_convert_pp_number(const velo_token_t *in, velo_token_t *out) {
     char cpy_s[256];
-    char* cpy_h = NULL;
-    char* cpy = NULL;
+    char *cpy_h = NULL;
+    char *cpy = NULL;
     int32_t res = 0;
 
     //this should never happen, but just in case
@@ -101,7 +101,7 @@ int32_t velo_convert_pp_number(const velo_token_t* in, velo_token_t* out) {
 
         //a hex float has to have an exponent
         if(is_hex && !strpbrk(cpy, "pP")) {
-            velo_log_err("invalid floating point number '%s'\n", cpy);
+            velo_log_token_err(in, "invalid floating point number '%s'", cpy);
             res = 0;
         } else {
             res = convert_float(in, cpy, out);
@@ -115,8 +115,8 @@ cleanup:
     return res;
 }
 
-velo_token_t* velo_convert_tokens(const char* filename, const velo_token_t* in) {
-    velo_token_t* out = NULL;
+velo_token_t *velo_convert_tokens(const char *filename, const velo_token_t *in) {
+    velo_token_t *out = NULL;
 
     int32_t passed = 1;
     for(size_t i = 0; i < velo_arr_len(in); i++) {
@@ -138,7 +138,7 @@ velo_token_t* velo_convert_tokens(const char* filename, const velo_token_t* in) 
             }
 
             case VELO_TOK_PP_OTHER: {
-                velo_log_err("invalid token '%.*s'\n", (int)tok.str_len, tok.str);
+                velo_log_token_err(&tok, "invalid token '%.*s'", (int)tok.str_len, tok.str);
                 break;
             }
 
