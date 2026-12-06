@@ -4,6 +4,91 @@
 #include "token.h"
 #include "bf.h"
 
+static inline void emit_x86_64_assembly(velo_bf_token_t *tokens, const char *entry_name, size_t tape_len) {
+
+    size_t *loop_stack = NULL;
+
+    //header
+    fprintf(stdout, ".intel_syntax noprefix");
+    fprintf(stdout, "\n.section .text");
+    fprintf(stdout, "\n.global %s", entry_name);
+
+    //code
+    fprintf(stdout, "\n");
+    fprintf(stdout, "\n%s:", entry_name);
+    fprintf(stdout, "\n\tpush r12");
+    fprintf(stdout, "\n\tlea r12, [rip + tape]");
+
+    //emit tokens
+    for(size_t i = 0; i < velo_arr_len(tokens); i++) {
+        velo_bf_token_t *tok = &tokens[i];
+
+        switch(tok->type) {
+            case VELO_BF_TOK_ARR_RIGHT: {
+                fprintf(stdout, "\n\tadd r12, 1");
+                break;
+            }
+            case VELO_BF_TOK_ARR_LEFT: {
+                fprintf(stdout, "\n\tsub r12, 1");
+                break;
+            }
+            case VELO_BF_TOK_PLUS: {
+                fprintf(stdout, "\n\tadd byte ptr [r12], 1");
+                break;
+            }
+            case VELO_BF_TOK_MINUS: {
+                fprintf(stdout, "\n\tsub byte ptr [r12], 1");
+                break;
+            }
+            case VELO_BF_TOK_DOT: {
+                fprintf(stdout, "\n\tmovzx edi, byte ptr [r12]");
+                fprintf(stdout, "\n\tcall putchar");
+                break;
+            }
+            case VELO_BF_TOK_COMMA: {
+                fprintf(stdout, "\n\tcall getchar");
+
+                //if EOF, we set it to 0 instead. todo: add --bf-eof flag to change this behaviour
+                fprintf(stdout, "\n\tcmp eax, -1");
+                fprintf(stdout, "\n\tjne .input_store_%zu_%zu", tok->line, tok->col);
+                fprintf(stdout, "\n\tmov eax, 0");
+                fprintf(stdout, "\n.input_store_%zu_%zu:", tok->line, tok->col);
+                fprintf(stdout, "\n\tmov [r12], al");
+                break;
+            }
+            case VELO_BF_TOK_BRACKET_OPEN: {
+                fprintf(stdout, "\n.loop_start_%zu_%zu:", tok->line, tok->col);
+                fprintf(stdout, "\n\tcmp byte ptr [r12], 0");
+                fprintf(stdout, "\n\t je .loop_end_%zu_%zu", tok->line, tok->col);
+                velo_arr_push(loop_stack, i);
+                break;
+            }
+            case VELO_BF_TOK_BRACKET_CLOSE: {
+                size_t loop_i = velo_arr_pop(loop_stack);
+                velo_bf_token_t *loop_tok = &tokens[loop_i];
+                fprintf(stdout, "\n\tjmp .loop_start_%zu_%zu", loop_tok->line, loop_tok->col);
+                fprintf(stdout, "\n.loop_end_%zu_%zu:", loop_tok->line, loop_tok->col);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    fprintf(stdout, "\n\tpop r12");
+    fprintf(stdout, "\n\tmov eax, 0");
+    fprintf(stdout, "\n\tret");
+    fprintf(stdout, "\n");
+
+    //footer
+    fprintf(stdout, "\n.section .bss");
+    fprintf(stdout, "\ntape:");
+    fprintf(stdout, "\n\t.zero %zu", tape_len);
+    fprintf(stdout, "\n\n.section .note.GNU-stack,\"\",@progbits\n"); //make sure it has a newline at the end
+
+    velo_arr_free(loop_stack);
+}
+
 int32_t velo_bf_compile(const char *filename, const char *content) {
     int32_t res = 1;
     velo_bf_token_t *tokens = NULL;
@@ -20,6 +105,9 @@ int32_t velo_bf_compile(const char *filename, const char *content) {
         res = 0;
         goto cleanup;
     }
+
+    //test assembly
+    emit_x86_64_assembly(tokens, "rawr", 0x100);
 
 cleanup:
     velo_arr_free(tokens);
