@@ -37,3 +37,6 @@ void velo_log_underlined_err(size_t line, size_t col, const char *file, const ch
  */
 #define velo_log_token_err(TOKEN, ...) \
     velo_log_underlined_err((TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, __VA_ARGS__);
+
+#define velo_log_tok(TOKEN) \
+    velo_log(VELO_BOLD "%s:%zu:%zu: " VELO_RESET "type=%d; value='%.*s'\n", (TOKEN)->file, (TOKEN)->line, (TOKEN)->col, (TOKEN)->type, (int)(TOKEN)->str_len, (TOKEN)->str)

@@ -2,10 +2,12 @@
 #include "common/str.h"
 #include "common/log.h"
 #include "compiler.h"
+#include "bf/bf.h"
 #include "c/c.h"
 
 velo_compiler_frontend_t frontends[] = {
-    { .file_ending = ".c", .compile = velo_c_compile }
+    { .file_ending = ".c", .compile = velo_c_compile },
+    { .file_ending = ".bf", .compile = velo_bf_compile }
 };
 
 int32_t velo_compile(const char *filename) {
@@ -46,7 +48,7 @@ int32_t velo_compile(const char *filename) {
         goto cleanup;
     }
 
-    //compile depending on file ending
+    //compile
     res = compile(filename, content);
 
 cleanup:
