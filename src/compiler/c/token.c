@@ -6,14 +6,14 @@
 #include "common/str.h"
 #include "token.h"
 
-typedef struct velo_token_match_t {
+typedef struct velo_c_token_match_t {
     const char *match;
-    velo_token_type_t type;
-} velo_token_match_t;
+    velo_c_token_type_t type;
+} velo_c_token_match_t;
 
 #define tok_add(TYPE, LEN) \
     do { \
-        if(!velo_arr_push(tokens, ((velo_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN), .col = col, .line = line }))) { \
+        if(!velo_arr_push(tokens, ((velo_c_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN), .col = col, .line = line }))) { \
             velo_log_err("out of memory parsing \"%s\"", filename); \
             goto err; \
         } \
@@ -31,69 +31,69 @@ typedef struct velo_token_match_t {
     } \
     c += (AMOUNT);
 
-static const velo_token_match_t punctuator_matches[] = {
+static const velo_c_token_match_t punctuator_matches[] = {
 
     //4 lengthed matches
-    tok_match("%:%:", VELO_TOK_HASH_HASH),
+    tok_match("%:%:", VELO_C_TOK_HASH_HASH),
 
     //3 lengthed matches
-    tok_match("<<=", VELO_TOK_LESS_LESS_EQ),
-    tok_match(">>=", VELO_TOK_GREAT_GREAT_EQ),
-    tok_match("...", VELO_TOK_DOT_DOT_DOT),
+    tok_match("<<=", VELO_C_TOK_LESS_LESS_EQ),
+    tok_match(">>=", VELO_C_TOK_GREAT_GREAT_EQ),
+    tok_match("...", VELO_C_TOK_DOT_DOT_DOT),
 
     //2 lengthed matches
-    tok_match("->", VELO_TOK_DASH_RARROW),
-    tok_match("++", VELO_TOK_PLUS_PLUS),
-    tok_match("--", VELO_TOK_DASH_DASH),
-    tok_match("<<", VELO_TOK_LESS_LESS),
-    tok_match(">>", VELO_TOK_GREAT_GREAT),
-    tok_match("<=", VELO_TOK_LESS_EQ),
-    tok_match(">=", VELO_TOK_GREAT_EQ),
-    tok_match("==", VELO_TOK_EQ_EQ),
-    tok_match("!=", VELO_TOK_BANG_EQ),
-    tok_match("&&", VELO_TOK_AND_AND),
-    tok_match("||", VELO_TOK_BAR_BAR),
-    tok_match("*=", VELO_TOK_STAR_EQ),
-    tok_match("/=", VELO_TOK_SLASH_EQ),
-    tok_match("%=", VELO_TOK_PERCENT_EQ),
-    tok_match("+=", VELO_TOK_PLUS_EQ),
-    tok_match("-=", VELO_TOK_DASH_EQ),
-    tok_match("&=", VELO_TOK_AND_EQ),
-    tok_match("^=", VELO_TOK_UPARR_EQ),
-    tok_match("|=", VELO_TOK_BAR_EQ),
-    tok_match("##", VELO_TOK_HASH_HASH),
-    tok_match("<:", VELO_TOK_BRACKET_OPEN),
-    tok_match(":>", VELO_TOK_BRACKET_CLOSE),
-    tok_match("<%", VELO_TOK_CURLY_OPEN),
-    tok_match("%>", VELO_TOK_CURLY_CLOSE),
-    tok_match("%:", VELO_TOK_HASH),
+    tok_match("->", VELO_C_TOK_DASH_RARROW),
+    tok_match("++", VELO_C_TOK_PLUS_PLUS),
+    tok_match("--", VELO_C_TOK_DASH_DASH),
+    tok_match("<<", VELO_C_TOK_LESS_LESS),
+    tok_match(">>", VELO_C_TOK_GREAT_GREAT),
+    tok_match("<=", VELO_C_TOK_LESS_EQ),
+    tok_match(">=", VELO_C_TOK_GREAT_EQ),
+    tok_match("==", VELO_C_TOK_EQ_EQ),
+    tok_match("!=", VELO_C_TOK_BANG_EQ),
+    tok_match("&&", VELO_C_TOK_AND_AND),
+    tok_match("||", VELO_C_TOK_BAR_BAR),
+    tok_match("*=", VELO_C_TOK_STAR_EQ),
+    tok_match("/=", VELO_C_TOK_SLASH_EQ),
+    tok_match("%=", VELO_C_TOK_PERCENT_EQ),
+    tok_match("+=", VELO_C_TOK_PLUS_EQ),
+    tok_match("-=", VELO_C_TOK_DASH_EQ),
+    tok_match("&=", VELO_C_TOK_AND_EQ),
+    tok_match("^=", VELO_C_TOK_UPARR_EQ),
+    tok_match("|=", VELO_C_TOK_BAR_EQ),
+    tok_match("##", VELO_C_TOK_HASH_HASH),
+    tok_match("<:", VELO_C_TOK_BRACKET_OPEN),
+    tok_match(":>", VELO_C_TOK_BRACKET_CLOSE),
+    tok_match("<%", VELO_C_TOK_CURLY_OPEN),
+    tok_match("%>", VELO_C_TOK_CURLY_CLOSE),
+    tok_match("%:", VELO_C_TOK_HASH),
 
     //1 lengthed matches
-    tok_match("[", VELO_TOK_BRACKET_OPEN),
-    tok_match("]", VELO_TOK_BRACKET_CLOSE),
-    tok_match("(", VELO_TOK_PAREN_OPEN),
-    tok_match(")", VELO_TOK_PAREN_CLOSE),
-    tok_match("{", VELO_TOK_CURLY_OPEN),
-    tok_match("}", VELO_TOK_CURLY_CLOSE),
-    tok_match(".", VELO_TOK_DOT),
-    tok_match("&", VELO_TOK_AND),
-    tok_match("*", VELO_TOK_STAR),
-    tok_match("+", VELO_TOK_PLUS),
-    tok_match("-", VELO_TOK_DASH),
-    tok_match("~", VELO_TOK_TILDE),
-    tok_match("!", VELO_TOK_BANG),
-    tok_match("/", VELO_TOK_SLASH),
-    tok_match("%", VELO_TOK_PERCENT),
-    tok_match("<", VELO_TOK_LESS),
-    tok_match(">", VELO_TOK_GREAT),
-    tok_match("^", VELO_TOK_UPARR),
-    tok_match("|", VELO_TOK_BAR),
-    tok_match("?", VELO_TOK_QUESTION),
-    tok_match(":", VELO_TOK_COLON),
-    tok_match(";", VELO_TOK_SEMICOLON),
-    tok_match("=", VELO_TOK_EQ),
-    tok_match(",", VELO_TOK_COMMA),
-    tok_match("#", VELO_TOK_HASH),
+    tok_match("[", VELO_C_TOK_BRACKET_OPEN),
+    tok_match("]", VELO_C_TOK_BRACKET_CLOSE),
+    tok_match("(", VELO_C_TOK_PAREN_OPEN),
+    tok_match(")", VELO_C_TOK_PAREN_CLOSE),
+    tok_match("{", VELO_C_TOK_CURLY_OPEN),
+    tok_match("}", VELO_C_TOK_CURLY_CLOSE),
+    tok_match(".", VELO_C_TOK_DOT),
+    tok_match("&", VELO_C_TOK_AND),
+    tok_match("*", VELO_C_TOK_STAR),
+    tok_match("+", VELO_C_TOK_PLUS),
+    tok_match("-", VELO_C_TOK_DASH),
+    tok_match("~", VELO_C_TOK_TILDE),
+    tok_match("!", VELO_C_TOK_BANG),
+    tok_match("/", VELO_C_TOK_SLASH),
+    tok_match("%", VELO_C_TOK_PERCENT),
+    tok_match("<", VELO_C_TOK_LESS),
+    tok_match(">", VELO_C_TOK_GREAT),
+    tok_match("^", VELO_C_TOK_UPARR),
+    tok_match("|", VELO_C_TOK_BAR),
+    tok_match("?", VELO_C_TOK_QUESTION),
+    tok_match(":", VELO_C_TOK_COLON),
+    tok_match(";", VELO_C_TOK_SEMICOLON),
+    tok_match("=", VELO_C_TOK_EQ),
+    tok_match(",", VELO_C_TOK_COMMA),
+    tok_match("#", VELO_C_TOK_HASH),
 };
 
 _Static_assert(sizeof(punctuator_matches) / sizeof(*punctuator_matches) == 54, "Expected 54 C17 punctuators");
@@ -227,8 +227,8 @@ size_t parse_comment(const char *c) {
     return c - start;
 }
 
-velo_token_t *velo_tokenize(const char *filename, const char *content) {
-    velo_token_t *tokens = NULL;
+velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
+    velo_c_token_t *tokens = NULL;
     int32_t pass = 1;
 
     size_t col = 1;
@@ -240,7 +240,7 @@ velo_token_t *velo_tokenize(const char *filename, const char *content) {
         //check spaces
         if(is_horizontal_space(ch)) {
             size_t len = parse_spaces(c);
-            tok_add(VELO_TOK_SPACE, len);
+            tok_add(VELO_C_TOK_SPACE, len);
             cur_advance(len);
             continue;
         }
@@ -271,7 +271,7 @@ velo_token_t *velo_tokenize(const char *filename, const char *content) {
                 velo_log_underlined_err(line, col, filename, c, len, "unterminated string literal");
                 pass = 0;
             }
-            tok_add(VELO_TOK_STRING, len);
+            tok_add(VELO_C_TOK_STRING, len);
             cur_advance(len);
             continue;
         }
@@ -282,7 +282,7 @@ velo_token_t *velo_tokenize(const char *filename, const char *content) {
         if(dec_bytes) {
             if(velo_char_is_valid_ident(unicode, 1, dec_bytes)) {
                 size_t len = parse_identifier(c);
-                tok_add(VELO_TOK_IDENTIFIER, len);
+                tok_add(VELO_C_TOK_IDENTIFIER, len);
                 cur_advance(len);
                 continue;
             }
@@ -291,7 +291,7 @@ velo_token_t *velo_tokenize(const char *filename, const char *content) {
         //check number literal
         if(isdigit((unsigned char)ch) || (ch == '.' && isdigit((unsigned char)c[1]))) {
             size_t len = parse_number(c);
-            tok_add(VELO_TOK_PP_NUMBER, len);
+            tok_add(VELO_C_TOK_PP_NUMBER, len);
             cur_advance(len);
             continue;
         }
@@ -313,11 +313,11 @@ velo_token_t *velo_tokenize(const char *filename, const char *content) {
 
         //unknown token
         size_t char_len = velo_unicode_decode(c, &unicode);
-        tok_add(VELO_TOK_PP_OTHER, char_len);
+        tok_add(VELO_C_TOK_PP_OTHER, char_len);
         cur_advance(char_len);
     }
     
-    tok_add(VELO_TOK_EOF, 0);
+    tok_add(VELO_C_TOK_EOF, 0);
 
     if(!pass) {
         goto err;

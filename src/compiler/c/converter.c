@@ -9,15 +9,15 @@
 
 _Static_assert(sizeof(uintmax_t) >= 8, "the host system has to support at least 64-bit integers");
 
-static inline int32_t convert_integer(const velo_token_t *in, const char *str, velo_token_t *out) {
+static inline int32_t convert_integer(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
     velo_log_warn("todo: integer conversions aren't supported yet\n");
     *out = *in;
-    out->type = VELO_TOK_INTEGER_CONSTANT;
+    out->type = VELO_C_TOK_INTEGER_CONSTANT;
     out->value.u = 0;
     return 1;
 }
 
-static inline int32_t convert_float(const velo_token_t *in, const char *str, velo_token_t *out) {
+static inline int32_t convert_float(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
     
     //we use the in token as a template
     *out = *in;
@@ -32,7 +32,7 @@ static inline int32_t convert_float(const velo_token_t *in, const char *str, vel
         //float
         case 'f':
         case 'F': {
-            out->type = VELO_TOK_FLOAT_CONSTANT;
+            out->type = VELO_C_TOK_FLOAT_CONSTANT;
             out->value.f = strtof(str, &end);
             number_part_len--;
             break;
@@ -41,7 +41,7 @@ static inline int32_t convert_float(const velo_token_t *in, const char *str, vel
         //long double
         case 'l':
         case 'L': {
-            out->type = VELO_TOK_LONG_DOUBLE_CONSTANT;
+            out->type = VELO_C_TOK_LONG_DOUBLE_CONSTANT;
             out->value.ld = strtold(str, &end);
             number_part_len--;
             break;
@@ -49,7 +49,7 @@ static inline int32_t convert_float(const velo_token_t *in, const char *str, vel
 
         //double
         default: {
-            out->type = VELO_TOK_DOUBLE_CONSTANT;
+            out->type = VELO_C_TOK_DOUBLE_CONSTANT;
             out->value.d = strtod(str, &end);
             break;
         }
@@ -68,7 +68,7 @@ static inline int32_t convert_float(const velo_token_t *in, const char *str, vel
     return 1;
 }
 
-int32_t velo_convert_pp_number(const velo_token_t *in, velo_token_t *out) {
+int32_t velo_c_convert_pp_number(const velo_c_token_t *in, velo_c_token_t *out) {
     char cpy_s[256];
     char *cpy_h = NULL;
     char *cpy = NULL;
@@ -115,18 +115,18 @@ cleanup:
     return res;
 }
 
-velo_token_t *velo_convert_tokens(const char *filename, const velo_token_t *in) {
-    velo_token_t *out = NULL;
+velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t *in) {
+    velo_c_token_t *out = NULL;
 
     int32_t passed = 1;
     for(size_t i = 0; i < velo_arr_len(in); i++) {
-        velo_token_t tok = in[i];
+        velo_c_token_t tok = in[i];
 
         switch(tok.type) {
 
-            case VELO_TOK_PP_NUMBER: {
-                velo_token_t num;
-                if(velo_convert_pp_number(&tok, &num)) {
+            case VELO_C_TOK_PP_NUMBER: {
+                velo_c_token_t num;
+                if(velo_c_convert_pp_number(&tok, &num)) {
                     if(!velo_arr_push(out, num)) {
                         velo_log_err("out of memory converting tokens for \"%s\"", filename);
                         goto err;
@@ -137,7 +137,7 @@ velo_token_t *velo_convert_tokens(const char *filename, const velo_token_t *in) 
                 break;
             }
 
-            case VELO_TOK_PP_OTHER: {
+            case VELO_C_TOK_PP_OTHER: {
                 velo_log_token_err(&tok, "invalid token '%.*s'", (int)tok.str_len, tok.str);
                 break;
             }

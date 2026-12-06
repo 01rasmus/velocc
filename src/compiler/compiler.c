@@ -1,15 +1,37 @@
 #include <stdlib.h>
-#include "common/arr.h"
 #include "common/str.h"
 #include "common/log.h"
-#include "converter.h"
-#include "token.h"
 #include "compiler.h"
+#include "c/c.h"
+
+velo_compiler_frontend_t frontends[] = {
+    { .file_ending = ".c", .compile = velo_c_compile }
+};
 
 int32_t velo_compile(const char *filename) {
     int32_t res = 1;
-    velo_token_t *tokens = NULL;
     char *content = NULL;
+    int32_t (*compile)(const char *filename, const char *content) = NULL;
+
+    //infer what frontend to use
+    for(int32_t i = 0; i < sizeof(frontends) / sizeof(*frontends); i++) {
+        if(velo_str_ends_with(filename, frontends[i].file_ending)) {
+            compile = frontends[i].compile;
+            break;
+        }
+    }
+
+    //unsuported
+    if(!compile) {
+        res = 0;
+        const char *dot = strrchr(filename, '.');
+        if(!dot) {
+            velo_log_err("could not infer source type from file '%s'\n", filename);
+        } else {
+            velo_log_err("could not open '%s': file type '%s' is unsupported\n", filename, dot);
+        }
+        goto cleanup;
+    }
 
     //load file
     const char *err = NULL;
@@ -24,24 +46,10 @@ int32_t velo_compile(const char *filename) {
         goto cleanup;
     }
 
-    //tokenize the contents
-    tokens = velo_tokenize(filename, content);
-    if(!tokens) {
-        res = 0;
-        goto cleanup;
-    }
-
-    //convert the tokens
-    velo_token_t *converted_tokens = velo_convert_tokens(filename, tokens);
-    if(!converted_tokens) {
-        res = 0;
-        goto cleanup;
-    }
-    velo_arr_free(tokens);
-    tokens = converted_tokens;
+    //compile depending on file ending
+    res = compile(filename, content);
 
 cleanup:
     free(content);
-    velo_arr_free(tokens);
     return res;
 }

@@ -118,6 +118,15 @@ err:
     return NULL;
 }
 
+int velo_str_ends_with(const char *str, const char *match) {
+    size_t len_m = strlen(match);
+    size_t len_s = strlen(str);
+    if(len_s < len_m) {
+        return 0;
+    }
+    return strcmp(str + (len_s - len_m), match) == 0;
+}
+
 int32_t velo_char_is_valid_ident(uint32_t unicode, int32_t initial, size_t original_bytes) {
 
     // c17 6.4.3. reject UCN below 0x00a0
