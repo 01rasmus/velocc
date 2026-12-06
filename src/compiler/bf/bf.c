@@ -1,3 +1,4 @@
+#include <inttypes.h>
 #include "common/arr.h"
 #include "common/log.h"
 #include "validate.h"
@@ -24,20 +25,12 @@ static inline void emit_x86_64_assembly(velo_bf_token_t *tokens, const char *ent
         velo_bf_token_t *tok = &tokens[i];
 
         switch(tok->type) {
-            case VELO_BF_TOK_ARR_RIGHT: {
-                fprintf(stdout, "\n\tadd r12, 1");
+            case VELO_BF_TOK_MOV: {
+                fprintf(stdout, "\n\tadd byte ptr [r12], %" PRIi64, tok->value);
                 break;
             }
-            case VELO_BF_TOK_ARR_LEFT: {
-                fprintf(stdout, "\n\tsub r12, 1");
-                break;
-            }
-            case VELO_BF_TOK_PLUS: {
-                fprintf(stdout, "\n\tadd byte ptr [r12], 1");
-                break;
-            }
-            case VELO_BF_TOK_MINUS: {
-                fprintf(stdout, "\n\tsub byte ptr [r12], 1");
+            case VELO_BF_TOK_PTR_MOV: {
+                fprintf(stdout, "\n\tadd r12, %" PRIi64, tok->value);
                 break;
             }
             case VELO_BF_TOK_DOT: {
@@ -106,8 +99,16 @@ int32_t velo_bf_compile(const char *filename, const char *content) {
         goto cleanup;
     }
 
+    //normalize tokens
+    velo_bf_token_t *norm_toks = velo_bf_normalize_tokens(tokens);
+    if(!norm_toks) {
+        res = 0;
+        goto cleanup;
+    }
+    tokens = norm_toks;
+
     //test assembly
-    emit_x86_64_assembly(tokens, "rawr", 0x100);
+    emit_x86_64_assembly(tokens, "main", 0x100);
 
 cleanup:
     velo_arr_free(tokens);
