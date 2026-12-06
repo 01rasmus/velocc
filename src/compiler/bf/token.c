@@ -6,7 +6,7 @@
 
 #define tok_add(TYPE) \
     if(!velo_arr_push(tokens, ((velo_bf_token_t){ .col = col, .line = line, .file = filename, .str = c, .str_len = 1, .type = (TYPE) }))) { \
-        velo_log_err("\n"); \
+        velo_log_err("out of memory parsing \"%s\"", filename); \
         pass = 0; \
     }
 
