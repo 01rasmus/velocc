@@ -17,9 +17,17 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
 
     for(int i = 1; i < argc; i++) {
         char *arg = argv[i];
+        char *next = (i+1) < argc ? argv[i+1] : NULL;
 
         if(strcmp(arg, "--rawr") == 0) {
             args->rawr = 1;
+
+            if(!next) {
+                velo_log_err("'--rawr' needs a type argument\n");
+                goto err;
+            }
+            args->rawr_type = next;
+            i++;
             continue;
         }
 

@@ -2,9 +2,12 @@
 #include <stdint.h>
 
 typedef struct velo_args_t {
-    int32_t rawr;
     int32_t help;
     char **files;
+    
+    //super duper mega important rawr command 🦖
+    const char* rawr_type; // 'c' or 'bf'
+    int32_t rawr;
 
     //common flags
     int32_t emit_assembly;

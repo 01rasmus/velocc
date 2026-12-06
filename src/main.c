@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
 
     //super important rawr command
     if(args.rawr) {
-        if(!velo_rawr()) {
+        if(!velo_rawr(args.rawr_type)) {
             res = VELO_EXIT_ERR_IO;
         }
         goto done;
