@@ -234,7 +234,7 @@ size_t velo_unicode_decode(const char *str, uint32_t *unicode) {
 uint64_t velo_mem_fnv1a_hash(const void *src, size_t n) {
     uint64_t hash = 0xcbf29ce484222325;
     for(size_t i = 0; i < n; i++) {
-        hash ^= (uint64_t)((uint8_t*)src)[i];
+        hash ^= (uint64_t)((uint8_t *)src)[i];
         hash *= 0x100000001b3;
     }
     return hash;
