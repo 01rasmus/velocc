@@ -65,6 +65,7 @@ typedef enum velo_c_token_type_t {
 
     //misc
     VELO_C_TOK_SPACE,
+    VELO_C_TOK_NEWLINE,
     VELO_C_TOK_EOF,
     VELO_C_TOK_PP_OTHER, // a non-whitespace token
 } velo_c_token_type_t;

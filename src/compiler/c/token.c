@@ -248,6 +248,7 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
         //check new lines
         size_t newline_len = velo_str_is_newline(c);
         if(newline_len) {
+            tok_add(VELO_C_TOK_NEWLINE, newline_len);
             cur_advance(newline_len);
             continue;
         }

@@ -10,11 +10,11 @@
 _Static_assert(sizeof(uintmax_t) >= 8, "the host system has to support at least 64-bit integers");
 
 static inline int32_t convert_integer(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
-    velo_log_warn("todo: integer conversions aren't supported yet\n");
+    velo_log_token_err(in, "integer conversions aren't supported yet");
     *out = *in;
     out->type = VELO_C_TOK_INTEGER_CONSTANT;
     out->value.u = 0;
-    return 1;
+    return 0;
 }
 
 static inline int32_t convert_float(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
