@@ -1,5 +1,6 @@
 #include "common/arr.h"
 #include "common/log.h"
+#include "validate.h"
 #include "token.h"
 #include "bf.h"
 
@@ -14,8 +15,10 @@ int32_t velo_bf_compile(const char *filename, const char *content) {
         goto cleanup;
     }
 
-    for(size_t i = 0; i < velo_arr_len(tokens); i++) {
-        velo_log_tok(&tokens[i]);
+    //validate the tokens
+    if(!velo_bf_validate_tokens(tokens)) {
+        res = 0;
+        goto cleanup;
     }
 
 cleanup:

@@ -5,6 +5,9 @@ typedef struct velo_args_t {
     int32_t rawr;
     int32_t help;
     char **files;
+
+    //common flags
+    int32_t emit_assembly;
 } velo_args_t;
 
 velo_args_t velo_args_init();

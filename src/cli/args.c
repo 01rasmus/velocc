@@ -6,11 +6,7 @@
 #include "args.h"
 
 velo_args_t velo_args_init() {
-    return (velo_args_t){
-        .rawr = 0,
-        .help = 0,
-        .files = NULL,
-    };
+    return (velo_args_t){0};
 }
 
 int32_t velo_args_show_help(FILE *stream) {
@@ -29,6 +25,11 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
 
         if(strcmp(arg, "--help") == 0) {
             args->help = 1;
+            continue;
+        }
+
+        if(strcmp(arg, "-S") == 0) {
+            args->emit_assembly = 1;
             continue;
         }
 

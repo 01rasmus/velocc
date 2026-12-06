@@ -17,6 +17,9 @@ typedef union velo_vec_t {
 #define velo_arr_push(ARR, ITEM) \
     ((ARR) = velo_arr_maybe_realloc((ARR), sizeof(*(ARR))), velo_arr_len(ARR) < velo_arr_cap(ARR) ? ((ARR)[velo_arr_head(ARR)->length++] = (ITEM), 1) : 0)
 
+#define velo_arr_pop(ARR) \
+    ((ARR)[--(velo_arr_head(ARR)->length)])
+
 #define velo_arr_len(ARR) \
     ((ARR) ? velo_arr_head(ARR)->length : 0)
 
