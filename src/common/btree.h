@@ -30,10 +30,10 @@ typedef union velo_btree_t {
     ((BTREE) ? bsearch((KEY), (BTREE), velo_btree_len(BTREE), sizeof(*(KEY)), (CMPR)) : NULL)
 
 #define velo_btree_ins(BTREE, ITEM, CMPR) \
-    ((BTREE) = velo_btree_insert_impl((BTREE), (ITEM), sizeof(*(ITEM)), (CMPR)))
+    ((BTREE) = _velo_btree_insert_impl((BTREE), (ITEM), sizeof(*(ITEM)), (CMPR)))
 
 #define velo_btree_del(BTREE, KEY, CMPR) \
-    velo_btree_delete_impl((BTREE), (KEY), sizeof(*(KEY)), (CMPR))
+    _velo_btree_delete_impl((BTREE), (KEY), sizeof(*(KEY)), (CMPR))
 
 /**
  * c standard lib styled bsearch functions for upper and lower bounds
@@ -44,7 +44,7 @@ void *bsearch_upper(const void *__key, const void *__base, size_t __nmemb, size_
 /**
  * velo functions
  */
-void *velo_btree_insert_impl(void *btree, void *item, size_t item_size, int (*comp)(const void *, const void *));
-int32_t velo_btree_delete_impl(void *btree, void *key, size_t item_size, int (*comp)(const void *, const void *));
-void *velo_btree_maybe_realloc(void *btree, size_t item_size);
 void velo_btree_free(void *btree);
+void *_velo_btree_insert_impl(void *btree, void *item, size_t item_size, int (*comp)(const void *, const void *));
+int32_t _velo_btree_delete_impl(void *btree, void *key, size_t item_size, int (*comp)(const void *, const void *));
+void *_velo_btree_maybe_realloc(void *btree, size_t item_size);

@@ -49,7 +49,7 @@ void *bsearch_upper(const void *__key, const void *__base, size_t __nmemb, size_
 }
 
 
-void *velo_btree_insert_impl(void *btree, void *item, size_t item_size, int (*comp)(const void *, const void *)) {
+void *_velo_btree_insert_impl(void *btree, void *item, size_t item_size, int (*comp)(const void *, const void *)) {
     size_t len = velo_btree_len(btree);
     void *lower = bsearch_lower(item, btree, len, item_size, comp);
     ptrdiff_t lower_offset = lower ? ((uint8_t *)lower - (uint8_t *)btree) : 0;
@@ -57,7 +57,7 @@ void *velo_btree_insert_impl(void *btree, void *item, size_t item_size, int (*co
     int32_t is_new = lower_index >= len || comp(item, lower) != 0;
 
     if(is_new) {
-        void *new_btree = velo_btree_maybe_realloc(btree, item_size);
+        void *new_btree = _velo_btree_maybe_realloc(btree, item_size);
         if(!new_btree) {
             return NULL;
         }
@@ -77,7 +77,7 @@ void *velo_btree_insert_impl(void *btree, void *item, size_t item_size, int (*co
     return btree;
 }
 
-int32_t velo_btree_delete_impl(void *btree, void *key, size_t item_size, int (*comp)(const void *, const void *)) {
+int32_t _velo_btree_delete_impl(void *btree, void *key, size_t item_size, int (*comp)(const void *, const void *)) {
     size_t len = velo_btree_len(btree);
     void *lower = bsearch(key, btree, len, item_size, comp);
     if(!lower) {
@@ -90,7 +90,7 @@ int32_t velo_btree_delete_impl(void *btree, void *key, size_t item_size, int (*c
     velo_btree_head(btree)->length--;
 }
 
-void *velo_btree_maybe_realloc(void *btree, size_t item_size) {
+void *_velo_btree_maybe_realloc(void *btree, size_t item_size) {
 
     //it's a new btree, allocate a new one
     if(!btree) {
