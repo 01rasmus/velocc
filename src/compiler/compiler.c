@@ -1,9 +1,9 @@
 #include <stdlib.h>
+#include "frontends/bf/bf.h"
+#include "frontends/c/c.h"
 #include "common/str.h"
 #include "common/log.h"
 #include "compiler.h"
-#include "bf/bf.h"
-#include "c/c.h"
 
 velo_compiler_frontend_t frontends[] = {
     { .file_ending = ".c", .compile = velo_c_compile },
