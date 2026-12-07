@@ -84,6 +84,8 @@ velo_bf_token_t *velo_bf_tokenize(const char *filename, const char *content) {
         }
     }
     
+    tok_add(VELO_BF_TOK_EOF);
+
     if(!pass) {
         goto err;
     }
@@ -144,6 +146,34 @@ size_t accumulate_movs(velo_bf_token_t *toks, velo_bf_token_t *out) {
     return toks - start;
 }
 
+#define break_if_not_tok_type(TYPE, TOK) \
+    if((TOK)->type != (TYPE)) { \
+        break; \
+    }
+
+size_t accumulate_set(velo_bf_token_t *input, velo_bf_token_t *out) {
+
+    *out = *input;
+
+    int64_t span = 0;
+    const velo_bf_token_t *start = input;
+    do {
+        velo_bf_token_t *tmp = input;
+        if(span > 0) {
+            break_if_not_tok_type(VELO_BF_TOK_PO_ARR_RIGHT, tmp++);
+        }
+        break_if_not_tok_type(VELO_BF_TOK_BRACKET_OPEN, tmp++);
+        break_if_not_tok_type(VELO_BF_TOK_PO_MINUS, tmp++);
+        break_if_not_tok_type(VELO_BF_TOK_BRACKET_CLOSE, tmp++);
+        input = tmp;
+        span++;
+    } while(1);
+
+    out->type = VELO_BF_TOK_SET;
+    out->value = span;
+    return input - start;
+}
+
 velo_bf_token_t *velo_bf_normalize_tokens(velo_bf_token_t *input) {
     velo_bf_token_t *tokens = NULL;
 
@@ -166,6 +196,19 @@ velo_bf_token_t *velo_bf_normalize_tokens(velo_bf_token_t *input) {
                 velo_bf_token_t new;
                 i += accumulate_movs(input + i, &new);
                 velo_arr_push(tokens, new);
+                break;
+            }
+
+            case VELO_BF_TOK_BRACKET_OPEN: {
+                velo_bf_token_t set;
+                size_t len = accumulate_set(input + i, &set);
+                if(len) {
+                    velo_arr_push(tokens, set);
+                    i += len;
+                } else {
+                    velo_arr_push(tokens, *tok);
+                    i++;
+                }
                 break;
             }
 

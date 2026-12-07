@@ -18,6 +18,12 @@ typedef enum velo_bf_token_type_t {
     //normalized tokens
     VELO_BF_TOK_MOV,
     VELO_BF_TOK_PTR_MOV,
+
+    //optimization tokens
+    VELO_BF_TOK_SET,
+
+    //misc
+    VELO_BF_TOK_EOF,
 } velo_bf_token_type_t;
 
 typedef struct velo_bf_token_t {
