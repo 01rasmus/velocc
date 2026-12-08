@@ -13,7 +13,7 @@ velo_compiler_frontend_t frontends[] = {
 int32_t velo_compile(const char *filename) {
     int32_t res = 1;
     char *content = NULL;
-    int32_t (*compile)(const char *filename, const char *content) = NULL;
+    velo_ir_t *(*compile)(const char *filename, const char *content) = NULL;
 
     //infer what frontend to use
     for(int32_t i = 0; i < sizeof(frontends) / sizeof(*frontends); i++) {
@@ -49,7 +49,11 @@ int32_t velo_compile(const char *filename) {
     }
 
     //compile
-    res = compile(filename, content);
+    velo_ir_t *ir = compile(filename, content);
+    if(!ir) {
+        res = 0;
+        goto cleanup;
+    }
 
 cleanup:
     free(content);

@@ -4,21 +4,19 @@
 #include "token.h"
 #include "c.h"
 
-int32_t velo_c_compile(const char *filename, const char *content) {
-    int32_t res = 1;
+velo_ir_t *velo_c_compile(const char *filename, const char *content) {
     velo_c_token_t *tokens = NULL;
+    velo_ir_t *ir = NULL;
 
     //tokenize the contents
     tokens = velo_c_tokenize(filename, content);
     if(!tokens) {
-        res = 0;
         goto cleanup;
     }
 
     //convert the tokens
     velo_c_token_t *converted_tokens = velo_c_convert_tokens(filename, tokens);
     if(!converted_tokens) {
-        res = 0;
         goto cleanup;
     }
     velo_arr_free(tokens);
@@ -26,5 +24,5 @@ int32_t velo_c_compile(const char *filename, const char *content) {
 
 cleanup:
     velo_arr_free(tokens);
-    return res;
+    return ir;
 }

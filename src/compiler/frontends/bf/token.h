@@ -2,27 +2,14 @@
 #include <stddef.h>
 
 typedef enum velo_bf_token_type_t {
-
-    //pre optimization
-    VELO_BF_TOK_PO_ARR_RIGHT,
-    VELO_BF_TOK_PO_ARR_LEFT,
-    VELO_BF_TOK_PO_PLUS,
-    VELO_BF_TOK_PO_MINUS,
-
-    //standard
+    VELO_BF_TOK_ARR_RIGHT,
+    VELO_BF_TOK_ARR_LEFT,
+    VELO_BF_TOK_PLUS,
+    VELO_BF_TOK_MINUS,
     VELO_BF_TOK_DOT,
     VELO_BF_TOK_COMMA,
     VELO_BF_TOK_BRACKET_OPEN,
     VELO_BF_TOK_BRACKET_CLOSE,
-
-    //normalized tokens
-    VELO_BF_TOK_MOV,
-    VELO_BF_TOK_PTR_MOV,
-
-    //optimization tokens
-    VELO_BF_TOK_SET,
-
-    //misc
     VELO_BF_TOK_EOF,
 } velo_bf_token_type_t;
 
