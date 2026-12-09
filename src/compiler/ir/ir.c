@@ -45,12 +45,12 @@ velo_ir_func_t *velo_ir_func_new(const char *name) {
     return func;
 }
 
-int32_t velo_ir_func_push_ins(velo_ir_func_t *func, velo_ir_ins_t ins) {
+velo_ir_reg_t velo_ir_func_push_ins(velo_ir_func_t *func, velo_ir_ins_t ins) {
     if(velo_arr_push(func->instructions, ins)) {
         func->instruction_count++;
         return 1;
     }
-    return 0;
+    return VELO_REG_NULL;
 }
 
 void velo_ir_func_free(velo_ir_func_t *func) {

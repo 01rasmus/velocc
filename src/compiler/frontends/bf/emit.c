@@ -35,9 +35,9 @@ velo_ir_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint
     }
 
     velo_ir_label_t current_label = 0;
-    velo_ir_reg_t tape_register = 0;
-    velo_ir_reg_t temp_register = 1;
-    velo_ir_reg_t noop_register = 2;
+    velo_ir_reg_t tape_register = 1;
+    velo_ir_reg_t temp_register = 2;
+    velo_ir_reg_t noop_register = 3;
     ADD(velo_ir_ins_alloca(tape_register, velo_ir_ins_operand_imm(tape_len)));
 
     //memset
@@ -53,23 +53,23 @@ velo_ir_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint
 
         switch(tok->type) {
             case VELO_BF_TOK_ARR_RIGHT: {
-                ADD(velo_ir_ins_add(VELO_IR_TYPE_PTR, tape_register, velo_ir_ins_operand_reg(tape_register), velo_ir_ins_operand_imm(1)));
+                ADD(velo_ir_ins_add(VELO_IR_TYPE_PTR, tape_register, tape_register, velo_ir_ins_operand_imm(1)));
                 break;
             }
             case VELO_BF_TOK_ARR_LEFT: {
-                ADD(velo_ir_ins_sub(VELO_IR_TYPE_PTR, tape_register, velo_ir_ins_operand_reg(tape_register), velo_ir_ins_operand_imm(1)));
+                ADD(velo_ir_ins_sub(VELO_IR_TYPE_PTR, tape_register, tape_register, velo_ir_ins_operand_imm(1)));
                 break;
             }
             case VELO_BF_TOK_PLUS: {
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, velo_ir_ins_operand_reg(tape_register)));
-                ADD(velo_ir_ins_add(VELO_IR_TYPE_U8, temp_register, velo_ir_ins_operand_reg(temp_register), velo_ir_ins_operand_imm(1)));
-                ADD(velo_ir_ins_store(VELO_IR_TYPE_U8, velo_ir_ins_operand_reg(tape_register), velo_ir_ins_operand_reg(temp_register)));
+                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
+                ADD(velo_ir_ins_add(VELO_IR_TYPE_U8, temp_register, temp_register, velo_ir_ins_operand_imm(1)));
+                ADD(velo_ir_ins_store(VELO_IR_TYPE_U8, tape_register, temp_register));
                 break;
             }
             case VELO_BF_TOK_MINUS: {
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, velo_ir_ins_operand_reg(tape_register)));
-                ADD(velo_ir_ins_sub(VELO_IR_TYPE_U8, temp_register, velo_ir_ins_operand_reg(temp_register), velo_ir_ins_operand_imm(1)));
-                ADD(velo_ir_ins_store(VELO_IR_TYPE_U8, velo_ir_ins_operand_reg(tape_register), velo_ir_ins_operand_reg(temp_register)));
+                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
+                ADD(velo_ir_ins_sub(VELO_IR_TYPE_U8, temp_register, temp_register, velo_ir_ins_operand_imm(1)));
+                ADD(velo_ir_ins_store(VELO_IR_TYPE_U8, tape_register, temp_register));
                 break;
             }
             case VELO_BF_TOK_DOT: {
@@ -78,7 +78,7 @@ velo_ir_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint
                     velo_ir_ins_arg(VELO_IR_TYPE_I32, velo_ir_ins_operand_reg(temp_register))
                 };
                 
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, velo_ir_ins_operand_reg(tape_register)));
+                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
                 ADD(velo_ir_ins_call(VELO_IR_TYPE_I32, noop_register, arguments, 1, "putchar"));
                 break;
             }
@@ -96,7 +96,7 @@ velo_ir_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint
                 }
 
                 ADD(velo_ir_ins_label(b.start));
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, velo_ir_ins_operand_reg(tape_register)));
+                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
                 ADD(velo_ir_ins_jump(VELO_IR_TYPE_U8, b.end, velo_ir_ins_operand_reg(temp_register), VELO_IR_INS_JUMP_ZERO));
                 break;
             }
@@ -120,8 +120,6 @@ velo_ir_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint
     } else {
         func = NULL;
     }
-
-    velo_ir_print(ir);
 
     velo_arr_free(brackets);
     return ir;

@@ -44,18 +44,18 @@ typedef struct velo_ir_ins_t {
     union {
         struct {
             velo_ir_reg_t dst;
-            velo_ir_ins_operand_t lhs;
+            velo_ir_reg_t lhs;
             velo_ir_ins_operand_t rhs;
         } arithmetics;
 
         struct {
             velo_ir_reg_t dst;
-            velo_ir_ins_operand_t addr;
+            velo_ir_reg_t addr;
         } load;
 
         struct {
-            velo_ir_ins_operand_t addr;
-            velo_ir_ins_operand_t value;
+            velo_ir_reg_t addr;
+            velo_ir_reg_t src;
         } store;
 
         struct {
@@ -92,15 +92,16 @@ velo_ir_ins_arg_t velo_ir_ins_arg(velo_ir_type_t type, velo_ir_ins_operand_t val
  * instruction creators
  */
 
-velo_ir_ins_t velo_ir_ins_add(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_ins_operand_t lhs, velo_ir_ins_operand_t rhs);
-velo_ir_ins_t velo_ir_ins_sub(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_ins_operand_t lhs, velo_ir_ins_operand_t rhs);
-velo_ir_ins_t velo_ir_ins_load(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_ins_operand_t addr);
-velo_ir_ins_t velo_ir_ins_store(velo_ir_type_t type, velo_ir_ins_operand_t addr, velo_ir_ins_operand_t value);
-velo_ir_ins_t velo_ir_ins_alloca(velo_ir_reg_t dst, velo_ir_ins_operand_t size);
+velo_ir_ins_t velo_ir_ins_add(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t lhs, velo_ir_ins_operand_t rhs);
+velo_ir_ins_t velo_ir_ins_sub(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t lhs, velo_ir_ins_operand_t rhs);
+velo_ir_ins_t velo_ir_ins_load(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t addr); //loads a value from memory into a regsiter
+velo_ir_ins_t velo_ir_ins_store(velo_ir_type_t type, velo_ir_reg_t addr, velo_ir_reg_t src); //stores a value from a register to memory
 velo_ir_ins_t velo_ir_ins_label(velo_ir_label_t label);
+velo_ir_ins_t velo_ir_ins_alloca(velo_ir_reg_t dst, velo_ir_ins_operand_t size);
 velo_ir_ins_t velo_ir_ins_jump(velo_ir_type_t type, velo_ir_label_t dst, velo_ir_ins_operand_t condition, velo_ir_ins_jump_type_t jump_type);
 velo_ir_ins_t velo_ir_ins_call(velo_ir_type_t ret_type, velo_ir_reg_t dst, const velo_ir_ins_arg_t *args, size_t arg_count, const char *symbol);
 velo_ir_ins_t velo_ir_ins_ret_void();
+
 
 /**
  * memory management

@@ -56,26 +56,21 @@ void velo_ir_print_func(velo_ir_func_t *f) {
 
         switch(ins->instruction) {
             case VELO_IR_INS_ADD: {
-                fprintf(stdout, "\n\tR%zu\t= ADD.%s", ins->arithmetics.dst, type_string(ins->type));
-                print_operand(ins->arithmetics.lhs);
+                fprintf(stdout, "\n\tR%zu\t= ADD.%s %" PRIu64, ins->arithmetics.dst, type_string(ins->type), ins->arithmetics.lhs);
                 print_operand(ins->arithmetics.rhs);
                 break;
             }
             case VELO_IR_INS_SUB: {
-                fprintf(stdout, "\n\tR%zu\t= SUB.%s", ins->arithmetics.dst, type_string(ins->type));
-                print_operand(ins->arithmetics.lhs);
+                fprintf(stdout, "\n\tR%zu\t= SUB.%s %" PRIu64, ins->arithmetics.dst, type_string(ins->type), ins->arithmetics.lhs);
                 print_operand(ins->arithmetics.rhs);
                 break;
             }
             case VELO_IR_INS_LOAD: {
-                fprintf(stdout, "\n\tR%" PRIu64 "\t= LOAD.%s", ins->load.dst, type_string(ins->type));
-                print_operand(ins->load.addr);
+                fprintf(stdout, "\n\tR%" PRIu64 "\t= LOAD.%s %" PRIu64, ins->load.dst, type_string(ins->type), ins->load.addr);
                 break;
             }
             case VELO_IR_INS_STORE: {
-                fprintf(stdout, "\n\t\t  STORE.%s", type_string(ins->type));
-                print_operand(ins->store.addr);
-                print_operand(ins->store.value);
+                fprintf(stdout, "\n\t\t  STORE.%s %zu %zu", type_string(ins->type), ins->store.addr, ins->store.src);
                 break;
             }
             case VELO_IR_INS_ALLOCA: {

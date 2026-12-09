@@ -22,7 +22,7 @@ velo_ir_ins_arg_t velo_ir_ins_arg(velo_ir_type_t type, velo_ir_ins_operand_t val
     };
 }
 
-velo_ir_ins_t velo_ir_ins_add(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_ins_operand_t lhs, velo_ir_ins_operand_t rhs) {
+velo_ir_ins_t velo_ir_ins_add(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t lhs, velo_ir_ins_operand_t rhs) {
     return (velo_ir_ins_t){
         .instruction = VELO_IR_INS_ADD,
         .type = type,
@@ -34,7 +34,7 @@ velo_ir_ins_t velo_ir_ins_add(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_in
     };
 }
 
-velo_ir_ins_t velo_ir_ins_sub(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_ins_operand_t lhs, velo_ir_ins_operand_t rhs) {
+velo_ir_ins_t velo_ir_ins_sub(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t lhs, velo_ir_ins_operand_t rhs) {
     return (velo_ir_ins_t){
         .instruction = VELO_IR_INS_SUB,
         .type = type,
@@ -46,7 +46,7 @@ velo_ir_ins_t velo_ir_ins_sub(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_in
     };
 }
 
-velo_ir_ins_t velo_ir_ins_load(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_ins_operand_t addr) {
+velo_ir_ins_t velo_ir_ins_load(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t addr) {
     return (velo_ir_ins_t){
         .instruction = VELO_IR_INS_LOAD,
         .type = type,
@@ -57,13 +57,13 @@ velo_ir_ins_t velo_ir_ins_load(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_i
     };
 }
 
-velo_ir_ins_t velo_ir_ins_store(velo_ir_type_t type, velo_ir_ins_operand_t addr, velo_ir_ins_operand_t value) {
+velo_ir_ins_t velo_ir_ins_store(velo_ir_type_t type, velo_ir_reg_t addr, velo_ir_reg_t src) {
     return (velo_ir_ins_t){
         .instruction = VELO_IR_INS_STORE,
         .type = type,
         .store = {
             .addr = addr,
-            .value = value
+            .src = src
         }
     };
 }

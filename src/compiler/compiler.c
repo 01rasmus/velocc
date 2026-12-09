@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "frontends/bf/bf.h"
 #include "frontends/c/c.h"
+#include "target/target.h"
 #include "common/str.h"
 #include "common/log.h"
 #include "compiler.h"
@@ -51,6 +52,13 @@ int32_t velo_compile(const char *filename) {
     //compile
     velo_ir_t *ir = compile(filename, content);
     if(!ir) {
+        res = 0;
+        goto cleanup;
+    }
+
+    //compile to assembly as a test
+    const velo_target_t *target = &velo_triplets[1];
+    if(!target->emit_assembly(stdout, ir, target)) {
         res = 0;
         goto cleanup;
     }

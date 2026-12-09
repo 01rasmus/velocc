@@ -2,6 +2,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define VELO_REG_NONE           UINT64_MAX
+#define VELO_REG_NULL           UINT64_C(0)
+
 typedef struct velo_ir_ins_t velo_ir_ins_t;
 
 typedef uint64_t velo_ir_reg_t;
@@ -41,5 +44,5 @@ int32_t velo_ir_add_func(velo_ir_t *ir, velo_ir_func_t *function);
 void velo_ir_free(velo_ir_t *ir);
 
 velo_ir_func_t *velo_ir_func_new(const char *name);
-int32_t velo_ir_func_push_ins(velo_ir_func_t *func, velo_ir_ins_t ins);
+velo_ir_reg_t velo_ir_func_push_ins(velo_ir_func_t *func, velo_ir_ins_t ins);
 void velo_ir_func_free(velo_ir_func_t *func);
