@@ -65,7 +65,7 @@ const velo_target_t velo_aarch64_linux_gnu = {
 };
 
 const velo_target_t velo_aarch64_apple_darwin = {
-    .triple_identifier = "aarch64-apple-darwing",
+    .triple_identifier = "aarch64-apple-darwin",
     .assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
     .symbol_prefix = "_",
     .registers = velo_aarch64_registers,

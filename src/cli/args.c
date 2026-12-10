@@ -37,6 +37,11 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
             continue;
         }
 
+        if(strcmp(arg, "--list-targets") == 0) {
+            args->list_targets = 1;
+            continue;
+        }
+
         if(strcmp(arg, "--help") == 0) {
             args->help = 1;
             continue;

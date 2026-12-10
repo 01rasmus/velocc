@@ -24,6 +24,15 @@ int main(int argc, char **argv) {
         goto done;
     }
 
+    //list targets
+    if(args.list_targets) {
+        fprintf(stdout, VELO_BOLD "velocc: " VELO_RESET "the following targets are available:\n");
+        for(size_t i = 0; i < VELO_TRIPLE_COUNT; i++) {
+            fprintf(stdout, "\t%s\n", velo_triplets[i]->triple_identifier);
+        }
+        goto done;
+    }
+
     //super important rawr command
     if(args.rawr) {
         if(!velo_rawr(args.rawr_type)) {
