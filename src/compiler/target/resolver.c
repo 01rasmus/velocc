@@ -140,50 +140,31 @@ int32_t velo_reg_resolver_reserve(velo_reg_resolver_t *resolver, FILE *f, const 
     return 1;
 }
 
-const char *velo_reg_resolver_resolve_virt(velo_reg_resolver_t *resolver, velo_ir_type_t type, velo_ir_reg_t virtual_register) {
+velo_phys_reg_t velo_reg_resolver_resolve_virt(velo_reg_resolver_t *resolver, velo_ir_reg_t virtual_register) {
     velo_reg_resolver_entry_t key = {
         .virtual_reg = virtual_register,
     };
     velo_reg_resolver_entry_t *entry = velo_btree_find(resolver->map, &key, _cmpr_entries);
     if(!entry) {
-        return NULL;
+        return -1;
     }
 
     if(entry->location != VELO_REG_RESOLVER_LOC_REG) {
-        return NULL;
+        return -1;
     }
 
-    return velo_reg_resolver_resolve_phys(resolver, type, entry->physical_register);
+    return velo_reg_resolver_resolve_phys(resolver, entry->physical_register);
 }
 
-const char *velo_reg_resolver_resolve_phys(velo_reg_resolver_t *resolver, velo_ir_type_t type, uint64_t physical_register) {
+velo_phys_reg_t velo_reg_resolver_resolve_phys(velo_reg_resolver_t *resolver, velo_phys_reg_t physical_register) {
     if(physical_register >= resolver->target->register_count) {
-        return NULL;
+        return -1;
     }
     const velo_register_t *reg = &resolver->target->registers[physical_register];
-    switch(type) {
-        case VELO_IR_TYPE_U8:
-        case VELO_IR_TYPE_I8:
-            return reg->int8;
-
-        case VELO_IR_TYPE_U16:
-        case VELO_IR_TYPE_I16:
-            return reg->int16;
-
-        case VELO_IR_TYPE_U32:
-        case VELO_IR_TYPE_I32:
-            return reg->int32;
-
-        case VELO_IR_TYPE_U64:
-        case VELO_IR_TYPE_I64:
-        case VELO_IR_TYPE_PTR:
-            return reg->int64;
-
-        default:
-        case VELO_IR_TYPE_F32:
-        case VELO_IR_TYPE_F64:
-            return NULL;
+    if(!reg) {
+        return -1;
     }
+    return physical_register;
 }
 
 void velo_reg_resolver_free(velo_reg_resolver_t *resolver) {

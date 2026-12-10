@@ -57,8 +57,8 @@ int32_t velo_compile(const char *filename) {
     }
 
     //compile to assembly as a test
-    const velo_target_t *target = &velo_triplets[1];
-    if(!target->emit_assembly(stdout, ir, target)) {
+    const velo_target_t *target = velo_triplets[2];
+    if(!velo_target_emit_assembly(stdout, ir, target))  {
         res = 0;
         goto cleanup;
     }

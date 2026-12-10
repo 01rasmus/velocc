@@ -1,120 +1,280 @@
-#include "aarch64/emit_assembly.h"
-#include "x86_64/emit_assembly.h"
+#include <inttypes.h>
+#include "aarch64/targets.h"
+#include "x86_64/targets.h"
+#include "compiler/ir/ins.h"
+#include "compiler/ir/ir.h"
+#include "common/log.h"
+#include "resolver.h"
 #include "target.h"
 
-/**
- * x86_64-linux-gnu
- */
+#define reserve \
+    if(!velo_reg_resolver_reserve(resolver, f, reservations, reserve_count)) { \
+        velo_log_err("failed to reserve physical registers\n"); \
+        goto err; \
+    }
 
-static const velo_register_t velo_x86_64_linux_gnu_registers[] = {
+static inline const char *srdldr_suffix(velo_ir_type_t type) {
+    switch(type) {
+        case VELO_IR_TYPE_U8:
+        case VELO_IR_TYPE_I8:
+            return "b";
+        case VELO_IR_TYPE_U16:
+        case VELO_IR_TYPE_I16:
+            return "h";
+        case VELO_IR_TYPE_U32:
+        case VELO_IR_TYPE_U64:
+        case VELO_IR_TYPE_I32:
+        case VELO_IR_TYPE_I64:
+        case VELO_IR_TYPE_F32:
+        case VELO_IR_TYPE_F64:
+        case VELO_IR_TYPE_PTR:
+        case VELO_IR_TYPE_VOID:
+            return "";
+    }
+}
 
-    //integer arguments registers
-    { .needs_store = 0, .int64 = "rdi", .int32 = "edi", .int16 = "di", .int8 = "dil" },
-    { .needs_store = 0, .int64 = "rsi", .int32 = "esi", .int16 = "si", .int8 = "sil" },
-    { .needs_store = 0, .int64 = "rdx", .int32 = "edx", .int16 = "dx", .int8 = "dl" },
-    { .needs_store = 0, .int64 = "rcx", .int32 = "ecx", .int16 = "cx", .int8 = "cl" },
-    { .needs_store = 0, .int64 = "r8", .int32 = "r8d", .int16 = "r8w", .int8 = "r8b" },
-    { .needs_store = 0, .int64 = "r9", .int32 = "r9d", .int16 = "r9w", .int8 = "r9b" },
+static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb, velo_ir_func_t *fn, const velo_target_t *target) {
+    velo_reg_resolver_t * resolver = velo_reg_resolver_new(target);
+    if(!resolver) {
+        velo_log_err("failed to allocate resolver for function '%s'\n", fn->name);
+        goto err;
+    }
 
-    //return register
-    { .needs_store = 0, .int64 = "rax", .int32 = "eax", .int16 = "ax", .int8 = "al" },
+    cb->fn_header(f, target, fn);
 
-    //general purpose
-    { .needs_store = 1, .int64 = "rbx", .int32 = "ebx", .int16 = "bx", .int8 = "bl" },
-    { .needs_store = 0, .int64 = "r10", .int32 = "r10d", .int16 = "r10w", .int8 = "r10b" },
-    { .needs_store = 0, .int64 = "r11", .int32 = "r11d", .int16 = "r11w", .int8 = "r11b" },
-    { .needs_store = 1, .int64 = "r12", .int32 = "r12d", .int16 = "r12w", .int8 = "r12b" },
-    { .needs_store = 1, .int64 = "r13", .int32 = "r13d", .int16 = "r13w", .int8 = "r13b" },
-    { .needs_store = 1, .int64 = "r14", .int32 = "r14d", .int16 = "r14w", .int8 = "r14b" },
-    { .needs_store = 1, .int64 = "r15", .int32 = "r15d", .int16 = "r15w", .int8 = "r15b" },
+    velo_reg_reserve_t reservations[256];
+    for(size_t i = 0; i < fn->instruction_count; i++) {
+        velo_ir_ins_t *ins = &fn->instructions[i];
 
-    //stack pointer
-    { .needs_store = 1, .int64 = "rsp", .int32 = "esp", .int16 = "sp", .int8 = "spl" },
+        uint8_t reserve_count = 0;
+        switch(ins->instruction) {
+            case VELO_IR_INS_ADD: {
 
-    //frame pointer
-    { .needs_store = 1, .int64 = "rbp", .int32 = "ebp", .int16 = "bp", .int8 = "bpl" },
-};
+                reservations[reserve_count++] = velo_reserve_virt(ins->arithmetics.dst);
+                reservations[reserve_count++] = velo_reserve_virt(ins->arithmetics.lhs);
+                if(ins->arithmetics.rhs.type == VELO_IR_OPERAND_REG) {
+                    reservations[reserve_count++] = velo_reserve_virt(ins->arithmetics.rhs.reg);
+                }
+                reserve;
 
-static const velo_target_t velo_x86_64_linux_gnu = {
-    .triple_identifier = "x86_64-linux-gnu",
-    .emit_assembly = velo_target_x86_64_emit_assembly,
-    .registers = velo_x86_64_linux_gnu_registers,
-    .register_count = sizeof(velo_x86_64_linux_gnu_registers) / sizeof(*velo_x86_64_linux_gnu_registers),
-    .register_gp_lower = 7,
-    .register_gp_upper = 14,
-    .register_int_ret = 6,
-    .register_int_args_lower = 0,
-    .register_int_args_upper = 6,
-    .register_stack_ptr = 14,
-    .register_frame_ptr = 15,
-    .register_link_ptr = -1,
-};
+                velo_phys_reg_t dst = velo_reg_resolver_resolve_virt(resolver, ins->arithmetics.dst);
+                velo_phys_reg_t lhs = velo_reg_resolver_resolve_virt(resolver, ins->arithmetics.lhs);
+                if(ins->arithmetics.rhs.type == VELO_IR_OPERAND_IMM) {
+                    cb->add_imm(f, target, ins->type, dst, lhs, ins->arithmetics.rhs.imm);
+                } else {
+                    velo_phys_reg_t rhs = velo_reg_resolver_resolve_virt(resolver, ins->arithmetics.rhs.reg);
+                    cb->add_reg(f, target, ins->type, dst, lhs, rhs);
+                }
+                break;
+            }
 
-/**
- * aarch64-linux-gnu
- */
-static const velo_register_t velo_aarch64_linux_gnu_registers[] = {
+            case VELO_IR_INS_SUB: {
 
-    //integer arguments registers
-    { .needs_store = 1, .int64 = "x0", .int32 = "w0", .int16 = "w0", .int8 = "w0" },
-    { .needs_store = 1, .int64 = "x1", .int32 = "w1", .int16 = "w1", .int8 = "w1" },
-    { .needs_store = 1, .int64 = "x2", .int32 = "w2", .int16 = "w2", .int8 = "w2" },
-    { .needs_store = 1, .int64 = "x3", .int32 = "w3", .int16 = "w3", .int8 = "w3" },
-    { .needs_store = 1, .int64 = "x4", .int32 = "w4", .int16 = "w4", .int8 = "w4" },
-    { .needs_store = 1, .int64 = "x5", .int32 = "w5", .int16 = "w5", .int8 = "w5" },
-    { .needs_store = 1, .int64 = "x6", .int32 = "w6", .int16 = "w6", .int8 = "w6" },
-    { .needs_store = 1, .int64 = "x7", .int32 = "w7", .int16 = "w7", .int8 = "w7" },
+                //reserve
+                reservations[reserve_count++] = velo_reserve_virt(ins->arithmetics.dst);
+                reservations[reserve_count++] = velo_reserve_virt(ins->arithmetics.lhs);
+                if(ins->arithmetics.rhs.type == VELO_IR_OPERAND_REG) {
+                    reservations[reserve_count++] = velo_reserve_virt(ins->arithmetics.rhs.reg);
+                }
+                reserve;
 
-    //indirect result
-    { .needs_store = 1, .int64 = "x8", .int32 = "w8", .int16 = "w8", .int8 = "w8" },
+                velo_phys_reg_t dst = velo_reg_resolver_resolve_virt(resolver, ins->arithmetics.dst);
+                velo_phys_reg_t lhs = velo_reg_resolver_resolve_virt(resolver, ins->arithmetics.lhs);
 
-    { .needs_store = 1, .int64 = "x9", .int32 = "w9", .int16 = "w9", .int8 = "w9" },
-    { .needs_store = 1, .int64 = "x10", .int32 = "w10", .int16 = "w10", .int8 = "w10" },
-    { .needs_store = 1, .int64 = "x11", .int32 = "w11", .int16 = "w11", .int8 = "w11" },
-    { .needs_store = 1, .int64 = "x12", .int32 = "w12", .int16 = "w12", .int8 = "w12" },
-    { .needs_store = 1, .int64 = "x13", .int32 = "w13", .int16 = "w13", .int8 = "w13" },
-    { .needs_store = 1, .int64 = "x14", .int32 = "w14", .int16 = "w14", .int8 = "w14" },
-    { .needs_store = 1, .int64 = "x15", .int32 = "w15", .int16 = "w15", .int8 = "w15" },
-    { .needs_store = 1, .int64 = "x16", .int32 = "w16", .int16 = "w16", .int8 = "w16" },
-    { .needs_store = 1, .int64 = "x17", .int32 = "w17", .int16 = "w17", .int8 = "w17" },
-    { .needs_store = 1, .int64 = "x18", .int32 = "w18", .int16 = "w18", .int8 = "w18" },
-    { .needs_store = 0, .int64 = "x19", .int32 = "w19", .int16 = "w19", .int8 = "w19" },
-    { .needs_store = 0, .int64 = "x20", .int32 = "w20", .int16 = "w20", .int8 = "w20" },
-    { .needs_store = 0, .int64 = "x21", .int32 = "w21", .int16 = "w21", .int8 = "w21" },
-    { .needs_store = 0, .int64 = "x22", .int32 = "w22", .int16 = "w22", .int8 = "w22" },
-    { .needs_store = 0, .int64 = "x23", .int32 = "w23", .int16 = "w23", .int8 = "w23" },
-    { .needs_store = 0, .int64 = "x24", .int32 = "w24", .int16 = "w24", .int8 = "w24" },
-    { .needs_store = 0, .int64 = "x25", .int32 = "w25", .int16 = "w25", .int8 = "w25" },
-    { .needs_store = 0, .int64 = "x26", .int32 = "w26", .int16 = "w26", .int8 = "w26" },
-    { .needs_store = 0, .int64 = "x27", .int32 = "w27", .int16 = "w27", .int8 = "w27" },
-    { .needs_store = 0, .int64 = "x28", .int32 = "w28", .int16 = "w28", .int8 = "w28" },
+                if(ins->arithmetics.rhs.type == VELO_IR_OPERAND_IMM) {
+                    cb->sub_imm(f, target, ins->type, dst, lhs, ins->arithmetics.rhs.imm);
+                } else {
+                    velo_phys_reg_t rhs = velo_reg_resolver_resolve_virt(resolver, ins->arithmetics.rhs.reg);
+                    cb->sub_reg(f, target, ins->type, dst, lhs, rhs);
+                }
+                break;
+            }
 
-    //frame pointer
-    { .needs_store = 0, .int64 = "x29", .int32 = "w29", .int16 = "w29", .int8 = "w29" },
+            case VELO_IR_INS_LOAD: {
+                reservations[reserve_count++] = velo_reserve_virt(ins->load.dst);
+                reservations[reserve_count++] = velo_reserve_virt(ins->load.addr);
+                reserve;
 
-    //link register
-    { .needs_store = 0, .int64 = "x30", .int32 = "w30", .int16 = "w30", .int8 = "w30" },
+                velo_phys_reg_t dst = velo_reg_resolver_resolve_virt(resolver, ins->load.dst);
+                velo_phys_reg_t addr = velo_reg_resolver_resolve_virt(resolver, ins->load.addr);
+                cb->load(f, target, ins->type, dst, addr);
+                break;
+            }
 
-    //stack pointer
-    { .needs_store = 0, .int64 = "sp"},
-};
+            case VELO_IR_INS_STORE: {
+                reservations[reserve_count++] = velo_reserve_virt(ins->store.src);
+                reservations[reserve_count++] = velo_reserve_virt(ins->store.addr);
+                reserve;
 
-static const velo_target_t velo_aarch64_linux_gnu = {
-    .triple_identifier = "aarch64-linux-gnu",
-    .emit_assembly = velo_target_aarch64_emit_assembly,
-    .registers = velo_aarch64_linux_gnu_registers,
-    .register_count = sizeof(velo_aarch64_linux_gnu_registers) / sizeof(*velo_aarch64_linux_gnu_registers),
-    .register_gp_lower = 9,
-    .register_gp_upper = 29,
-    .register_int_ret = 0,
-    .register_int_args_lower = 0,
-    .register_int_args_upper = 8,
-    .register_stack_ptr = 31,
-    .register_frame_ptr = 29,
-    .register_link_ptr = 30,
-};
+                velo_phys_reg_t src = velo_reg_resolver_resolve_virt(resolver, ins->store.src);
+                velo_phys_reg_t addr = velo_reg_resolver_resolve_virt(resolver, ins->store.addr);
+                cb->store(f, target, ins->type, src, addr);
+                break;
+            }
 
-const velo_target_t velo_triplets[VELO_TRIPLE_COUNT] = {
-    velo_x86_64_linux_gnu,
-    velo_aarch64_linux_gnu
+            case VELO_IR_INS_ALLOCA: {
+
+                reservations[reserve_count++] = velo_reserve_virt(ins->alloca.dst);
+                if(ins->alloca.size.type == VELO_IR_OPERAND_REG) {
+                    reservations[reserve_count++] = velo_reserve_virt(ins->alloca.size.reg);
+                }
+                reserve;
+
+                velo_phys_reg_t dst = velo_reg_resolver_resolve_virt(resolver, ins->alloca.dst);
+                if(ins->alloca.size.type == VELO_IR_OPERAND_REG) {
+                    velo_phys_reg_t size = velo_reg_resolver_resolve_virt(resolver, ins->alloca.size.reg);
+                    cb->alloca_reg(f, target, ins->type, dst, size);
+                } else {
+                    cb->alloca_imm(f, target, dst, ins->alloca.size.imm);
+                }
+                break;
+            }
+
+            case VELO_IR_INS_LABEL: {
+                cb->label(f, fn->name, ins->label);
+                break;
+            }
+
+            case VELO_IR_INS_JUMP: {
+
+                if(ins->type != VELO_IR_INS_JUMP_ALWAYS && ins->jump.condition.type == VELO_IR_OPERAND_REG) {
+                    reservations[reserve_count++] = velo_reserve_virt(ins->jump.condition.reg);
+                }
+
+                if(ins->jump.type == VELO_IR_INS_JUMP_ALWAYS) {
+                    cb->jump(f, fn->name, ins->jump.dst);
+                } else {
+                    if(ins->jump.condition.type == VELO_IR_OPERAND_REG) {
+                        velo_phys_reg_t cnd = velo_reg_resolver_resolve_virt(resolver, ins->jump.condition.reg);
+                        cb->jump_if_reg(f, target, fn->name, ins->jump.dst, ins->jump.type, ins->type, cnd);
+                    } else {
+                        cb->jump_if_imm(f, fn->name, ins->jump.dst, ins->jump.type, ins->jump.condition.imm);
+                    }
+                }
+                break;
+            }
+
+            case VELO_IR_INS_CALL: {
+
+                if(ins->type != VELO_IR_TYPE_VOID) {
+                    reservations[reserve_count++] = velo_reserve_virt(ins->call.dst);
+                    reservations[reserve_count++] = velo_reserve_phys(target->register_int_ret);
+                }
+                for(size_t j = 0; j < ins->call.arg_count; j++) {
+                    reservations[reserve_count++] = velo_reserve_phys(j);
+                    if(ins->call.args[j].value.type == VELO_IR_OPERAND_REG) {
+                        reservations[reserve_count++] = velo_reserve_virt(ins->call.args[j].value.reg);
+                    }
+                }
+                reserve;
+
+                for(size_t j = 0; j < ins->call.arg_count; j++) {
+                    velo_phys_reg_t arg_dst = velo_reg_resolver_resolve_phys(resolver, j);
+                    if(ins->call.args[j].value.type == VELO_IR_OPERAND_REG) {
+                        velo_phys_reg_t arg_src = velo_reg_resolver_resolve_virt(resolver, ins->call.args[j].value.reg);
+                        cb->mov_reg(f, target, ins->call.args[j].type, arg_dst, arg_src);
+                    } else {
+                        cb->mov_imm(f, target, ins->call.args[j].type, arg_dst, ins->call.args[j].value.imm);
+                    }
+                }
+
+                //store registers
+                for(int64_t ns = 0; ns < (int64_t)target->register_count; ns++) {
+                    if(resolver->phys_to_virt[ns] != VELO_REG_NULL && target->registers[ns].needs_store) {
+                        cb->push_reg(f, target, VELO_IR_TYPE_PTR, ns);
+                    }
+                }
+
+                cb->call(f, target, ins->call.symbol);
+
+                //restore registers
+                for(int64_t ns = (int64_t)target->register_count - 1; ns >= 0; ns--) {
+                    if(resolver->phys_to_virt[ns] != VELO_REG_NULL && target->registers[ns].needs_store) {
+                        cb->pop_reg(f, target, VELO_IR_TYPE_PTR, ns);
+                    }
+                }
+
+                if(ins->type != VELO_IR_TYPE_VOID) {
+                    velo_phys_reg_t d = velo_reg_resolver_resolve_virt(resolver, ins->call.dst);
+                    velo_phys_reg_t r = velo_reg_resolver_resolve_phys(resolver, target->register_int_ret);
+                    cb->mov_reg(f, target, ins->type, d, r);
+                }
+
+                break;
+            }
+
+            case VELO_IR_INS_RET: {
+                cb->ret(f, target);
+                break;
+            }
+        }
+    }
+
+    velo_reg_resolver_free(resolver);
+    return 1;
+err:
+    velo_reg_resolver_free(resolver);
+    return 0;
+}
+
+int32_t velo_target_emit_assembly(FILE *f, velo_ir_t *ir, const velo_target_t *target) {
+
+    const velo_target_emitter_callbacks_t *cb = target->assembly_emit_callbacks;
+    if(!cb) {
+        velo_log_err("the target had no emission callbacks\n");
+        goto err;
+    }
+
+    //header
+    cb->file_header(f, target, ir);
+
+    //print each function
+    for(size_t i = 0; i < ir->function_count; i++) {
+        if(!emit_function(f, cb, ir->functions[i], target)) {
+            goto err;
+        }
+    }
+    
+    //footer
+    cb->file_footer(f, target, ir);
+    return 1;
+err:
+    velo_log_err("was not able to emit assembly to the target '%s'\n", target->triple_identifier);
+    return 0;
+}
+
+const char *velo_phys_reg_str(const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t reg) {
+    const velo_register_t *reg_def = &target->registers[reg];
+    if(!reg_def) {
+        return NULL;
+    }
+
+    switch(type) {
+        case VELO_IR_TYPE_U8:
+        case VELO_IR_TYPE_I8:
+            return reg_def->int8;
+        case VELO_IR_TYPE_U16:
+        case VELO_IR_TYPE_I16:
+            return reg_def->int16;
+        case VELO_IR_TYPE_U32:
+        case VELO_IR_TYPE_I32:
+            return reg_def->int32;
+        case VELO_IR_TYPE_U64:
+        case VELO_IR_TYPE_I64:
+        case VELO_IR_TYPE_PTR:
+            return reg_def->int64;
+        case VELO_IR_TYPE_F32:
+            return reg_def->f32;
+        case VELO_IR_TYPE_F64:
+            return reg_def->f64;
+        case VELO_IR_TYPE_VOID:
+        default:
+            return NULL;
+    }
+}
+
+const velo_target_t *velo_triplets[VELO_TRIPLE_COUNT] = {
+    &velo_x86_64_linux_gnu,
+    &velo_aarch64_linux_gnu,
+    &velo_aarch64_apple_darwin,
 };
