@@ -273,6 +273,21 @@ const char *velo_phys_reg_str(const velo_target_t *target, velo_ir_type_t type, 
     }
 }
 
+const velo_target_t *velo_target_find(const char *triple_identifier) {
+    for(size_t i = 0; i < VELO_TRIPLE_COUNT; i++) {
+        if(strcmp(triple_identifier, velo_triplets[i]->triple_identifier) == 0) {
+            return velo_triplets[i];
+        }
+    }
+
+    //did not find a triple
+    return NULL;
+}
+
+const velo_target_t *velo_target_host() {
+    return velo_target_find(VELO_HOST_TRIPLE);
+}
+
 const velo_target_t *velo_triplets[VELO_TRIPLE_COUNT] = {
     &velo_x86_64_linux_gnu,
     &velo_aarch64_linux_gnu,

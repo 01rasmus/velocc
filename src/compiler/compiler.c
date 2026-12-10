@@ -11,7 +11,7 @@ velo_compiler_frontend_t frontends[] = {
     { .file_ending = ".bf", .compile = velo_bf_compile }
 };
 
-int32_t velo_compile(const char *filename) {
+int32_t velo_compile(const char *filename, const velo_target_t *target) {
     int32_t res = 1;
     char *content = NULL;
     velo_ir_t *(*compile)(const char *filename, const char *content) = NULL;
@@ -56,8 +56,7 @@ int32_t velo_compile(const char *filename) {
         goto cleanup;
     }
 
-    //compile to assembly as a test
-    const velo_target_t *target = velo_triplets[2];
+    //compile to assembly
     if(!velo_target_emit_assembly(stdout, ir, target))  {
         res = 0;
         goto cleanup;

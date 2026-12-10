@@ -5,6 +5,28 @@
 #include "compiler/ir/ir.h"
 #include "resolver.h"
 
+//figure out host architecture
+#ifdef __x86_64__
+#define VELO_HOST_ARCH      "x86_64"
+#elifdef __aarch64__
+#define VELO_HOST_ARCH      "aarch64"
+#else
+#define VELO_HOST_ARCH      "unknown"
+#endif
+
+//figure out operating system and set a default environment
+#ifdef __linux__
+#define VELO_HOST_OS        "linux"
+#define VELO_HOST_ENV       "gnu"
+#elifdef __APPLE__
+#define VELO_HOST_OS        "apple"
+#define VELO_HOST_ENV       "darwin"
+#else
+#define VELO_HOST_OS        "unknown"
+#define VELO_HOST_ENV       "unknown"
+#endif
+
+#define VELO_HOST_TRIPLE    VELO_HOST_ARCH "-" VELO_HOST_OS "-" VELO_HOST_ENV
 #define VELO_TRIPLE_COUNT   3
 
 typedef struct velo_ir_t velo_ir_t;
@@ -68,6 +90,8 @@ typedef struct velo_target_t {
     uint32_t register_link_ptr;
 } velo_target_t;
 
+const velo_target_t *velo_target_find(const char *triple_identifier);
+const velo_target_t *velo_target_host();
 int32_t velo_target_emit_assembly(FILE *f, velo_ir_t *ir, const velo_target_t *target);
 const char *velo_phys_reg_str(const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t reg);
 

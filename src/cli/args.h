@@ -9,6 +9,9 @@ typedef struct velo_args_t {
     const char* rawr_type; // 'c' or 'bf'
     int32_t rawr;
 
+    //target
+    const char *target;
+
     //common flags
     int32_t emit_assembly;
 } velo_args_t;

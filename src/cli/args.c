@@ -31,6 +31,12 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
             continue;
         }
 
+        const char *target_prefix = "--target=";
+        if(strncmp(arg, target_prefix, strlen(target_prefix)) == 0) {
+            args->target = arg + strlen(target_prefix);
+            continue;
+        }
+
         if(strcmp(arg, "--help") == 0) {
             args->help = 1;
             continue;

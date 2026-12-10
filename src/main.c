@@ -1,3 +1,4 @@
+#include "compiler/target/target.h"
 #include "compiler/compiler.h"
 #include "common/arr.h"
 #include "common/log.h"
@@ -38,9 +39,25 @@ int main(int argc, char **argv) {
         goto done;
     }
 
+    //check the target
+    const velo_target_t *target = velo_target_host();
+    if(args.target) {
+        target = velo_target_find(args.target);
+        if(!target) {
+            velo_log_err("the target '%s' does not exist\n", args.target);
+            res = VELO_EXIT_ERR_ARGS;
+            goto done;
+        }
+    }
+    if(!target) {
+        velo_log_err("can not compile into host target '" VELO_HOST_TRIPLE "'\n");
+        res = VELO_EXIT_ERR_ARGS;
+        goto done;
+    }
+
     //compile each file
     for(size_t i = 0; i < velo_arr_len(args.files); i++) {
-        if(!velo_compile(args.files[i])) {
+        if(!velo_compile(args.files[i], target)) {
             res = VELO_EXIT_ERR_COMPILE;
         }
     }
