@@ -4,6 +4,6 @@ A Hobby Compiler Collection. Currently featuring the [BF](https://en.wikipedia.o
 ## How to Build
 The compiler has no dependencies. Compiling all the files inside the `src` folder compiles the project. Below is an example command that will compile `velocc`
 ```sh
-mkdir -p build && gcc -I./src $(find ./src -name "*.c") -o build/velocc
+mkdir -p build && cc -I./src $(find ./src -name "*.c") -o build/velocc
 ```
 The `build` folder is git ignored.
