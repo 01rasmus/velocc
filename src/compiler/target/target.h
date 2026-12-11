@@ -8,7 +8,7 @@
 //figure out host architecture
 #ifdef __x86_64__
 #define VELO_HOST_ARCH      "x86_64"
-#elifdef __aarch64__
+#elif defined(__aarch64__)
 #define VELO_HOST_ARCH      "aarch64"
 #else
 #define VELO_HOST_ARCH      "unknown"
@@ -18,7 +18,7 @@
 #ifdef __linux__
 #define VELO_HOST_OS        "linux"
 #define VELO_HOST_ENV       "gnu"
-#elifdef __APPLE__
+#elif defined(__APPLE__)
 #define VELO_HOST_OS        "apple"
 #define VELO_HOST_ENV       "darwin"
 #else

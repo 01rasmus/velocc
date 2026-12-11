@@ -88,6 +88,7 @@ int32_t _velo_btree_delete_impl(void *btree, void *key, size_t item_size, int (*
     size_t n = (end - (uint8_t *)btree) - item_size;
     memmove(lower, (uint8_t *)lower + item_size, n);
     velo_btree_head(btree)->length--;
+    return 1;
 }
 
 void *_velo_btree_maybe_realloc(void *btree, size_t item_size) {

@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include "align.h"
 
 #define VELO_ARR_DEF_CAP        16
 
@@ -8,7 +9,7 @@ typedef union velo_vec_t {
         size_t capacity;
         size_t length;
     };
-    max_align_t _;
+    velo_max_align_t _;
 } velo_vec_t;
 
 #define velo_arr_head(ARR) \

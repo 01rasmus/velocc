@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "align.h"
 
 #define VELO_BTREE_DEF_CAP       16
 
@@ -11,7 +12,7 @@ typedef union velo_btree_t {
         size_t capacity;
         size_t length;
     };
-    max_align_t _;
+    velo_max_align_t _;
 } velo_btree_t;
 
 #define velo_btree_head(BTREE) \

@@ -19,8 +19,8 @@ static inline const char *srdldr_suffix(velo_ir_type_t type) {
         case VELO_IR_TYPE_F64:
         case VELO_IR_TYPE_PTR:
         case VELO_IR_TYPE_VOID:
-            return "";
     }
+    return "";
 }
 
 static void _file_header(FILE *f, const velo_target_t *target, const velo_ir_t *ir) {
