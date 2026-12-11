@@ -2,7 +2,6 @@
 #include <stddef.h>
 
 #ifdef __TINYC__
-#define __MAX_ALIGN _Alignof(velo_max_align_t)
 typedef union velo_max_align_t {
     long long ll;
     long double ld;
