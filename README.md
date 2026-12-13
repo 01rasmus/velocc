@@ -26,3 +26,7 @@ I have used chatgpt to learn and discuss with in order to understand concepts ab
 - [LLVM Docs](https://llvm.org/docs/) - An extensive documentation of how LLVM works under the hood. It has been helpful when researching [SSA](https://en.wikipedia.org/wiki/Static_single-assignment_form) and [register allocation](https://llvm.org/docs/CodeGenerator.html#register-allocator).  
 - [Brainfuck Wikipedia](https://en.wikipedia.org/wiki/Brainfuck) - Helpful when implementing the BF tokenizer.
 - [Brainfuck.org](https://brainfuck.org/) - Provides a lot of examples for brainfuck.
+
+## License
+This project is licensed under the Mozilla Public License 2.0 (MPL-2.0).
+See [LICENSE](LICENSE) for details.
