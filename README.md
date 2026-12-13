@@ -2,15 +2,15 @@
 A Hobby Compiler Collection. Currently featuring the [BF](https://en.wikipedia.org/wiki/Brainfuck) and [C](https://en.wikipedia.org/wiki/C_(programming_language)) frontends. Why the name `velocc`? Because I like velociraptors! 😊
 
 ## How to Build
-The compiler has no dependencies. Compiling all the files inside the `src` folder compiles the project. Below is an example command that will compile `velocc`.
+The project only needs a C compiler and the standard C library to be compiled. Compiling all the files inside the `src` folder compiles the project. Below is an example command that will compile `velocc`.
 ```sh
 mkdir -p build && cc -I./src $(find ./src -name "*.c") -o build/velocc
 ```
 The `build` folder is git ignored.
 ### Installation
-On linux, it could be installed like so.
+On linux, it could be installed like so:
 ```sh
-cc -I./src $(find ./src -name "*.c") -o ~/.local/bin/velocc
+cc -I./src $(find ./src -name "*.c") -O3 -o ~/.local/bin/velocc
 ```
 
 ## Learning Process
