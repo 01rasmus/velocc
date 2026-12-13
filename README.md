@@ -7,3 +7,22 @@ The compiler has no dependencies. Compiling all the files inside the `src` folde
 mkdir -p build && cc -I./src $(find ./src -name "*.c") -o build/velocc
 ```
 The `build` folder is git ignored.
+### Installation
+On linux, it could be installed like so
+```sh
+cc -I./src $(find ./src -name "*.c") -o ~/.local/bin/velocc
+```
+
+## Learning Process
+`velocc` is a personal project that I started to learn more about compilers and low level programming. I have used technical documentation, specifications and also discussions with chatgpt to learn these concepts.  
+  
+I have used chatgpt to learn and discuss with in order to understand concepts about compilers. It has not however been allowed to write the code itself. That has been made entirely by me. 😊
+
+#### References
+- [N2176.pdf](https://bolha.dev/blau_araujo/cblc/raw/commit/2bbee7c9ff6fcc10018015f100f5f27e24c0508b/c17/iso-iec-9899-2017.pdf) - A draft of the C17 standard specification.  
+- [Rui Ueyama's YouTube Channel](https://www.youtube.com/@RuiUeyama) - His livestreams have been helpful and entertaning.  
+- [9cc](https://github.com/rui314/9cc) - One of Rui Ueyama's hobby compilers. It has been helpful when implementing and understanding [basic blocks](https://en.wikipedia.org/wiki/Basic_block) in IR and [register allocation](https://en.wikipedia.org/wiki/Register_allocation).  
+- [chibicc](https://github.com/rui314/chibicc) - Another one of Rui Ueyama's c compilers.  
+- [LLVM Docs](https://llvm.org/docs/) - An extensive documentation of how LLVM works under the hood. It has been helpful when researching [SSA](https://en.wikipedia.org/wiki/Static_single-assignment_form) and [register allocation](https://llvm.org/docs/CodeGenerator.html#register-allocator)  
+- [Brainfuck Wikipedia](https://en.wikipedia.org/wiki/Brainfuck) - Helpful when implementing the BF tokenizer
+- [Brainfuck.org](https://brainfuck.org/) - Provides a lot of examples for brainfuck
