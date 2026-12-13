@@ -2,13 +2,13 @@
 A Hobby Compiler Collection. Currently featuring the [BF](https://en.wikipedia.org/wiki/Brainfuck) and [C](https://en.wikipedia.org/wiki/C_(programming_language)) frontends. Why the name `velocc`? Because I like velociraptors! 😊
 
 ## How to Build
-The compiler has no dependencies. Compiling all the files inside the `src` folder compiles the project. Below is an example command that will compile `velocc`
+The compiler has no dependencies. Compiling all the files inside the `src` folder compiles the project. Below is an example command that will compile `velocc`.
 ```sh
 mkdir -p build && cc -I./src $(find ./src -name "*.c") -o build/velocc
 ```
 The `build` folder is git ignored.
 ### Installation
-On linux, it could be installed like so
+On linux, it could be installed like so.
 ```sh
 cc -I./src $(find ./src -name "*.c") -o ~/.local/bin/velocc
 ```
@@ -23,6 +23,6 @@ I have used chatgpt to learn and discuss with in order to understand concepts ab
 - [Rui Ueyama's YouTube Channel](https://www.youtube.com/@RuiUeyama) - His livestreams have been helpful and entertaning.  
 - [9cc](https://github.com/rui314/9cc) - One of Rui Ueyama's hobby compilers. It has been helpful when implementing and understanding [basic blocks](https://en.wikipedia.org/wiki/Basic_block) in IR and [register allocation](https://en.wikipedia.org/wiki/Register_allocation).  
 - [chibicc](https://github.com/rui314/chibicc) - Another one of Rui Ueyama's c compilers.  
-- [LLVM Docs](https://llvm.org/docs/) - An extensive documentation of how LLVM works under the hood. It has been helpful when researching [SSA](https://en.wikipedia.org/wiki/Static_single-assignment_form) and [register allocation](https://llvm.org/docs/CodeGenerator.html#register-allocator)  
-- [Brainfuck Wikipedia](https://en.wikipedia.org/wiki/Brainfuck) - Helpful when implementing the BF tokenizer
-- [Brainfuck.org](https://brainfuck.org/) - Provides a lot of examples for brainfuck
+- [LLVM Docs](https://llvm.org/docs/) - An extensive documentation of how LLVM works under the hood. It has been helpful when researching [SSA](https://en.wikipedia.org/wiki/Static_single-assignment_form) and [register allocation](https://llvm.org/docs/CodeGenerator.html#register-allocator).  
+- [Brainfuck Wikipedia](https://en.wikipedia.org/wiki/Brainfuck) - Helpful when implementing the BF tokenizer.
+- [Brainfuck.org](https://brainfuck.org/) - Provides a lot of examples for brainfuck.
