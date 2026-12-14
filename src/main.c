@@ -20,7 +20,13 @@ int main(int argc, char **argv) {
 
     //show help
     if(args.help) {
-        velo_args_show_help(stdout);
+        velo_args_show_help(stdout, argv[0]);
+        goto done;
+    }
+
+    //show version
+    if(args.version) {
+        velo_args_show_version(stdout);
         goto done;
     }
 

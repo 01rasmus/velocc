@@ -1,5 +1,16 @@
 #include "common/log.h"
+#include <stdio.h>
 #include "rawr.h"
+
+#if defined(__WIN32)
+    #include <windows.h>
+    #define delay(MS)   Sleep((MS))
+#elif defined(__unix__)
+    #include <unistd.h>
+    #define delay(MS)   usleep((MS) * 1000)
+#else
+    #define delay(MS)
+#endif
 
 static const char *rawr_c = "#include <stdio.h>\n\nint main(void) {\n\tprintf(\"rawr! 🦖\\n\");\n\treturn 0;\n}\n";
 static const char *rawr_bf = "++++++++++[>+++++++++++<-]>++++.\n-----------------.\n++++++++++++++++++++++.\n-----.\n>+++++++++++++++++++++++++++++++++.\n-.\n>----------------.\n>++++++++++[>++++++++++++++++<-]>-.\n+++++++.\n----------------.\n>++++++++++.\n";
@@ -26,4 +37,16 @@ int32_t velo_rawr(const char *type) {
     }
 
     return 1;
+}
+
+int32_t velo_print_velo(uint16_t line_delay_ms, FILE *f) {
+    int32_t res = 1;
+    for(size_t i = 0; i < sizeof(velo_ascii_art) / sizeof(*velo_ascii_art); i++) {
+        if(i != 0) {
+            delay(line_delay_ms);
+        }
+        res = res && fputs(velo_ascii_art[i], f);
+        fflush(f);
+    }
+    return res;
 }
