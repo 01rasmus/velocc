@@ -24,6 +24,7 @@ I have used chatgpt to learn and discuss with in order to understand concepts ab
 - [9cc](https://github.com/rui314/9cc) - One of Rui Ueyama's hobby compilers. It has been helpful when implementing and understanding [basic blocks](https://en.wikipedia.org/wiki/Basic_block) in IR and [register allocation](https://en.wikipedia.org/wiki/Register_allocation).  
 - [chibicc](https://github.com/rui314/chibicc) - Another one of Rui Ueyama's c compilers.  
 - [LLVM Docs](https://llvm.org/docs/) - An extensive documentation of how LLVM works under the hood. It has been helpful when researching [SSA](https://en.wikipedia.org/wiki/Static_single-assignment_form) and [register allocation](https://llvm.org/docs/CodeGenerator.html#register-allocator).  
+- [LLVM Instruction Reference](https://llvm.org/docs/LangRef.html#instruction-reference) - Was helpful when I made the LLVM IR emitter.
 - [Brainfuck Wikipedia](https://en.wikipedia.org/wiki/Brainfuck) - Helpful when implementing the BF tokenizer.
 - [Brainfuck.org](https://brainfuck.org/) - Provides a lot of examples for brainfuck.
 

@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
 
-typedef struct velo_ir_t velo_ir_t;
+typedef struct velo_ir_module_t velo_ir_module_t;
 
-velo_ir_t *velo_c_compile(const char *filename, const char *content);
+velo_ir_module_t *velo_c_compile(const char *filename, const char *content);

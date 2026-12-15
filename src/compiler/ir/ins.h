@@ -1,111 +1,125 @@
 #pragma once
-#include "ir.h"
+#include <stddef.h>
+#include <stdint.h>
+#include "reg.h"
 
 typedef enum velo_ir_ins_type_t {
+    VELO_IR_INS_ALLOCI = 0,
+    VELO_IR_INS_ARG,
+    VELO_IR_INS_MOV,
+    VELO_IR_INS_MOVI,
     VELO_IR_INS_ADD,
+    VELO_IR_INS_ADDI,
     VELO_IR_INS_SUB,
+    VELO_IR_INS_SUBI,
     VELO_IR_INS_LOAD,
     VELO_IR_INS_STORE,
-    VELO_IR_INS_ALLOCA,
-    VELO_IR_INS_LABEL,
-    VELO_IR_INS_JUMP,
     VELO_IR_INS_CALL,
-    VELO_IR_INS_RET,
+    VELO_IR_INS_JUMP,
+    VELO_IR_INS_BRANCH,
+    VELO_IR_INS_RETURN,
 } velo_ir_ins_type_t;
 
-typedef enum velo_ir_ins_jump_type_t {
-    VELO_IR_INS_JUMP_ALWAYS,
-    VELO_IR_INS_JUMP_ZERO,
-} velo_ir_ins_jump_type_t;
+typedef enum velo_ir_condition_t {
+    VELO_IR_CND_IS_ZERO,
+} velo_ir_condition_t;
 
-typedef enum velo_ir_ins_operand_type_t {
-    VELO_IR_OPERAND_IMM,
-    VELO_IR_OPERAND_REG,
-} velo_ir_ins_operand_type_t;
-
-typedef struct velo_ir_ins_operand_t {
-    velo_ir_ins_operand_type_t type;
-
-    union {
-        velo_ir_reg_t reg;
-        uint64_t imm;
-    };
-} velo_ir_ins_operand_t;
+typedef struct velo_ir_ins_alloci_t {
+    uint64_t size;
+    const velo_ir_reg_t *ptr;
+} velo_ir_ins_alloci_t;
 
 typedef struct velo_ir_ins_arg_t {
-    velo_ir_type_t type;
-    velo_ir_ins_operand_t value;
+    const velo_ir_reg_t *dst;
+    uint64_t arg_index;
 } velo_ir_ins_arg_t;
 
+typedef struct velo_ir_ins_mov_t {
+    const velo_ir_reg_t *dst;
+    const velo_ir_reg_t *val;
+} velo_ir_ins_mov_t;
+
+typedef struct velo_ir_ins_movi_t {
+    const velo_ir_reg_t *dst;
+    uint64_t val;
+} velo_ir_ins_movi_t;
+
+typedef struct velo_ir_ins_add_t {
+    const velo_ir_reg_t *dst;
+    const velo_ir_reg_t *lhs;
+    const velo_ir_reg_t *rhs;
+} velo_ir_ins_add_t;
+
+typedef struct velo_ir_ins_addi_t {
+    const velo_ir_reg_t *dst;
+    const velo_ir_reg_t *lhs;
+    uint64_t rhs;
+} velo_ir_ins_addi_t;
+
+typedef struct velo_ir_ins_sub_t {
+    const velo_ir_reg_t *dst;
+    const velo_ir_reg_t *lhs;
+    const velo_ir_reg_t *rhs;
+} velo_ir_ins_sub_t;
+
+typedef struct velo_ir_ins_subi_t {
+    const velo_ir_reg_t *dst;
+    const velo_ir_reg_t *lhs;
+    uint64_t rhs;
+} velo_ir_ins_subi_t;
+
+typedef struct velo_ir_ins_load_t {
+    const velo_ir_reg_t *dst;
+    const velo_ir_reg_t *address;
+} velo_ir_ins_load_t;
+
+typedef struct velo_ir_ins_store_t {
+    const velo_ir_reg_t *address;
+    const velo_ir_reg_t *value;
+} velo_ir_ins_store_t;
+
+typedef struct velo_ir_ins_call_t {
+    const char *symbol;
+    const velo_ir_reg_t *ret;
+    const velo_ir_reg_t **args;
+    size_t argc;
+} velo_ir_ins_call_t;
+
+typedef struct velo_ir_ins_jump_t {
+    const velo_ir_bb_t *block;
+    const velo_ir_reg_t **args;
+    size_t argc;
+} velo_ir_ins_jump_t;
+
+typedef struct velo_ir_ins_branch_t {
+    velo_ir_condition_t cnd_type;
+    const velo_ir_reg_t *condition;
+    const velo_ir_bb_t *dst_if_true;
+    const velo_ir_bb_t *dst_if_false;
+    const velo_ir_reg_t **if_true_args;
+    size_t if_true_argc;
+    const velo_ir_reg_t **if_false_args;
+    size_t if_false_argc;
+} velo_ir_ins_branch_t;
+
 typedef struct velo_ir_ins_t {
-    velo_ir_ins_type_t instruction;
-    velo_ir_type_t type;
-
+    velo_ir_ins_type_t type;
+    
     union {
-        struct {
-            velo_ir_reg_t dst;
-            velo_ir_reg_t lhs;
-            velo_ir_ins_operand_t rhs;
-        } arithmetics;
-
-        struct {
-            velo_ir_reg_t dst;
-            velo_ir_reg_t addr;
-        } load;
-
-        struct {
-            velo_ir_reg_t addr;
-            velo_ir_reg_t src;
-        } store;
-
-        struct {
-            velo_ir_reg_t dst;
-            velo_ir_ins_operand_t size;
-        } alloca;
-
-        struct {
-            velo_ir_label_t dst;
-            velo_ir_ins_operand_t condition;
-            velo_ir_ins_jump_type_t type;
-        } jump;
-
-        struct {
-            velo_ir_reg_t dst;
-            velo_ir_ins_arg_t *args;
-            size_t arg_count;
-            const char *symbol;
-        } call;
-
-        velo_ir_label_t label;
+        velo_ir_ins_alloci_t alloci;
+        velo_ir_ins_arg_t arg;
+        velo_ir_ins_mov_t mov;
+        velo_ir_ins_movi_t movi;
+        velo_ir_ins_add_t add;
+        velo_ir_ins_addi_t addi;
+        velo_ir_ins_sub_t sub;
+        velo_ir_ins_subi_t subi;
+        velo_ir_ins_load_t load;
+        velo_ir_ins_store_t store;
+        velo_ir_ins_call_t call;
+        velo_ir_ins_jump_t jump;
+        velo_ir_ins_branch_t branch;
     };
 } velo_ir_ins_t;
 
-/**
- * misc creators
- */
-
-velo_ir_ins_operand_t velo_ir_ins_operand_imm(uint64_t constant);
-velo_ir_ins_operand_t velo_ir_ins_operand_reg(velo_ir_reg_t reg);
-velo_ir_ins_arg_t velo_ir_ins_arg(velo_ir_type_t type, velo_ir_ins_operand_t value);
-
-/**
- * instruction creators
- */
-
-velo_ir_ins_t velo_ir_ins_add(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t lhs, velo_ir_ins_operand_t rhs);
-velo_ir_ins_t velo_ir_ins_sub(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t lhs, velo_ir_ins_operand_t rhs);
-velo_ir_ins_t velo_ir_ins_load(velo_ir_type_t type, velo_ir_reg_t dst, velo_ir_reg_t addr); //loads a value from memory into a regsiter
-velo_ir_ins_t velo_ir_ins_store(velo_ir_type_t type, velo_ir_reg_t addr, velo_ir_reg_t src); //stores a value from a register to memory
-velo_ir_ins_t velo_ir_ins_label(velo_ir_label_t label);
-velo_ir_ins_t velo_ir_ins_alloca(velo_ir_reg_t dst, velo_ir_ins_operand_t size);
-velo_ir_ins_t velo_ir_ins_jump(velo_ir_type_t type, velo_ir_label_t dst, velo_ir_ins_operand_t condition, velo_ir_ins_jump_type_t jump_type);
-velo_ir_ins_t velo_ir_ins_call(velo_ir_type_t ret_type, velo_ir_reg_t dst, const velo_ir_ins_arg_t *args, size_t arg_count, const char *symbol);
-velo_ir_ins_t velo_ir_ins_ret_void();
-
-
-/**
- * memory management
- */
-
-velo_ir_ins_arg_t *velo_ir_ins_copy_args(const velo_ir_ins_arg_t *in, size_t count);
-void velo_ir_ins_free(velo_ir_ins_t *ins);
+const velo_ir_reg_t **velo_ir_ins_copy_args(const velo_ir_reg_t **args, size_t count);

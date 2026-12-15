@@ -1,0 +1,61 @@
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+#include "reg.h"
+#include "ins.h"
+
+typedef struct velo_ir_func_t velo_ir_func_t;
+
+typedef enum velo_ir_bb_state_t {
+    VELO_IR_BB_STATE_START,
+    VELO_IR_BB_STATE_MIDDLE,
+    VELO_IR_BB_STATE_LOCKED,
+} velo_ir_bb_state_t;
+
+/**
+ * basic block
+ */
+typedef struct velo_ir_bb_t {
+    velo_ir_bb_state_t state;
+    velo_ir_func_t *func;
+    velo_ir_ins_t *instructions;
+    uint32_t *arg_ins_indices; //points to the instructions array
+    uint64_t index;
+} velo_ir_bb_t;
+
+velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func);
+uint64_t velo_ir_bb_id(const velo_ir_bb_t *bb);
+
+/**
+  * the following functions can only be used in the START state
+  */
+const velo_ir_reg_t *velo_ir_bb_emit_alloci(velo_ir_bb_t *bb, uint64_t size);
+const velo_ir_reg_t *velo_ir_bb_emit_arg(velo_ir_bb_t *bb, velo_ir_type_t arg_type);
+
+/**
+  * the following functions transition into the MIDDLE state.
+  * the START functions can not be used in the MIDDLE state
+  */
+const velo_ir_reg_t *velo_ir_bb_emit_add(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const velo_ir_reg_t *rhs);
+const velo_ir_reg_t *velo_ir_bb_emit_addi(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const uint64_t rhs);
+
+const velo_ir_reg_t *velo_ir_bb_emit_sub(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const velo_ir_reg_t *rhs);
+const velo_ir_reg_t *velo_ir_bb_emit_subi(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const uint64_t rhs);
+
+const velo_ir_reg_t *velo_ir_bb_emit_mov(velo_ir_bb_t *bb, const velo_ir_reg_t *value);
+const velo_ir_reg_t *velo_ir_bb_emit_movi(velo_ir_bb_t *bb, velo_ir_type_t type, const uint64_t value);
+
+const velo_ir_reg_t *velo_ir_bb_emit_load(velo_ir_bb_t *bb, velo_ir_type_t dst_type, const velo_ir_reg_t *src_address);
+int32_t velo_ir_bb_emit_store(velo_ir_bb_t *bb, const velo_ir_reg_t *dst_address, const velo_ir_reg_t *value);
+
+const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_type, const char *symbol, const velo_ir_reg_t **args, size_t argc);
+
+/**
+  * the following functions transition into the LOCKED state.
+  * no emit function can be used after a basic block is in the locked state
+  * (that means that only one branch instruction is allowed)
+  */
+
+int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, const velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc);
+int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, const velo_ir_bb_t *dst_if_true, const velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc);
+int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb);

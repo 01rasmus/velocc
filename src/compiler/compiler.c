@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include "compiler/target/llvm.h"
 #include "frontends/bf/bf.h"
 #include "frontends/c/c.h"
 #include "target/target.h"
@@ -11,10 +12,10 @@ velo_compiler_frontend_t frontends[] = {
     { .file_ending = ".bf", .compile = velo_bf_compile }
 };
 
-int32_t velo_compile(const char *filename, const velo_target_t *target) {
+int32_t velo_compile(const char *filename, const velo_target_t *target, velo_args_t *args) {
     int32_t res = 1;
     char *content = NULL;
-    velo_ir_t *(*compile)(const char *filename, const char *content) = NULL;
+    velo_ir_module_t *(*compile)(const char *filename, const char *content) = NULL;
 
     //infer what frontend to use
     for(int32_t i = 0; i < sizeof(frontends) / sizeof(*frontends); i++) {
@@ -50,17 +51,23 @@ int32_t velo_compile(const char *filename, const velo_target_t *target) {
     }
 
     //compile
-    velo_ir_t *ir = compile(filename, content);
-    if(!ir) {
+    velo_ir_module_t *module = compile(filename, content);
+    if(!module) {
         res = 0;
         goto cleanup;
     }
 
-    //compile to assembly
-    if(!velo_target_emit_assembly(stdout, ir, target))  {
-        res = 0;
+    //compile to llvm ir and exit
+    if(args->emit_llvm_ir) {
+        res = velo_target_emit_llvm_ir(stdout, module, target);
         goto cleanup;
     }
+
+    //compile to assembly
+    //if(!velo_target_emit_assembly(stdout, module, target))  {
+    //    res = 0;
+    //    goto cleanup;
+    //}
 
 cleanup:
     free(content);

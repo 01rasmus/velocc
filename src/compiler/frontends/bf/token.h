@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 #include <stddef.h>
 
 typedef enum velo_bf_token_type_t {

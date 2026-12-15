@@ -288,3 +288,15 @@ size_t velo_str_advance_cur(const char *str, size_t amount, size_t *line, size_t
     ptrdiff_t diff = c - str;
     return diff == amount ? diff : 0;
 }
+
+char *velo_str_cpy(const char *str) {
+    if(!str) {
+        return NULL;
+    }
+    size_t len = strlen(str) + 1;
+    char *cpy = malloc(len);
+    if(!cpy) {
+        return NULL;
+    }
+    return memcpy(cpy, str, len);
+}

@@ -1,0 +1,29 @@
+#pragma once
+#include <stdint.h>
+
+typedef struct velo_ir_bb_t velo_ir_bb_t;
+typedef struct velo_ir_module_t velo_ir_module_t;
+
+typedef enum velo_ir_type_t {
+    VELO_IR_TYPE_VOID,
+    VELO_IR_TYPE_PTR,
+    VELO_IR_TYPE_U8,
+    VELO_IR_TYPE_U16,
+    VELO_IR_TYPE_U32,
+    VELO_IR_TYPE_U64,
+    VELO_IR_TYPE_I8,
+    VELO_IR_TYPE_I16,
+    VELO_IR_TYPE_I32,
+    VELO_IR_TYPE_I64,
+    VELO_IR_TYPE_F32,
+    VELO_IR_TYPE_F64
+} velo_ir_type_t;
+
+typedef struct velo_ir_reg_t {
+    velo_ir_type_t type;
+    velo_ir_module_t *module;
+    uint64_t index;
+} velo_ir_reg_t;
+
+const velo_ir_reg_t *velo_ir_reg_new(const velo_ir_bb_t *bb, velo_ir_type_t type);
+uint64_t velo_ir_reg_id(const velo_ir_reg_t *reg);

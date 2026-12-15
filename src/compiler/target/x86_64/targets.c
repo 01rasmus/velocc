@@ -1,5 +1,4 @@
 #include "compiler/target/target.h"
-#include "assembly.h"
 #include "targets.h"
 
 const velo_register_t velo_x86_64_registers[] = {
@@ -33,7 +32,7 @@ const velo_register_t velo_x86_64_registers[] = {
 
 const velo_target_t velo_x86_64_linux_gnu = {
     .triple_identifier = "x86_64-linux-gnu",
-    .assembly_emit_callbacks = &velo_x86_64_assembly_emitter,
+    //.assembly_emit_callbacks = &velo_x86_64_assembly_emitter,
     .symbol_prefix = "",
     .registers = velo_x86_64_registers,
     .register_count = sizeof(velo_x86_64_registers) / sizeof(*velo_x86_64_registers),

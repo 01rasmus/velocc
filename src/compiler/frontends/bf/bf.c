@@ -1,14 +1,13 @@
 #include <inttypes.h>
 #include "common/arr.h"
-#include "common/log.h"
 #include "validate.h"
 #include "token.h"
 #include "emit.h"
 #include "bf.h"
 
-velo_ir_t *velo_bf_compile(const char *filename, const char *content) {
+velo_ir_module_t *velo_bf_compile(const char *filename, const char *content) {
     velo_bf_token_t *tokens = NULL;
-    velo_ir_t *ir = NULL;
+    velo_ir_module_t *module = NULL;
 
     //tokenize the contents
     tokens = velo_bf_tokenize(filename, content);
@@ -22,9 +21,9 @@ velo_ir_t *velo_bf_compile(const char *filename, const char *content) {
     }
 
     //emit ir
-    ir = velo_bf_emit_ir(tokens, "main", 32768);
+    module = velo_bf_emit_ir(tokens, "main", 32768);
 
 cleanup:
     velo_arr_free(tokens);
-    return ir;
+    return module;
 }

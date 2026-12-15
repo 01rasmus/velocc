@@ -1,131 +1,160 @@
-#include "compiler/ir/ins.h"
-#include "compiler/ir/ir.h"
-#include "compiler/ir/print.h"
+#include "compiler/ir/bb.h"
+#include "compiler/ir/module.h"
+#include "compiler/ir/func.h"
 #include "common/arr.h"
 #include "common/log.h"
+#include "compiler/ir/reg.h"
 #include "emit.h"
 
-typedef struct velo_bf_brackets_t {
-    velo_ir_label_t start;
-    velo_ir_label_t end;
-} velo_bf_brackets_t;
+typedef struct velo_bf_block_t {
+    velo_ir_bb_t *start;
+    velo_ir_bb_t *end;
+} velo_bf_block_t;
 
-#define ADD(INS) \
-    if(!velo_ir_func_push_ins(func, (INS))) { \
-        velo_log_err("failed to push instruction to function\n"); \
+#define ASSERT_REG(REG) \
+    if((REG) == NULL) { \
+        velo_log_err("null register at '%s:%i'\n", __FILE__, __LINE__); \
         goto err; \
     }
 
-velo_ir_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint64_t tape_len) {
-    velo_bf_brackets_t *brackets = NULL;
-    velo_ir_func_t *func = NULL;
-    velo_ir_t *ir = NULL;
+#define ASSERT_BB(BB) \
+    if((BB) == NULL) { \
+        velo_log_err("null basic block at '%s:%i'\n", __FILE__, __LINE__); \
+        goto err; \
+    }
+    
+#define ASSERT_INS_RES(RESULT) \
+    if((RESULT) == 0) { \
+        velo_log_err("instruction emission failed at '%s:%i'\n", __FILE__, __LINE__); \
+        goto err; \
+    }
 
-    ir = velo_ir_new();
-    if(!ir) {
-        velo_log_err("failed to allocate ir\n");
+velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint64_t tape_len) {
+    
+    velo_bf_block_t *blocks = NULL;
+    velo_ir_module_t *mod = velo_ir_module_new();
+    if(!mod) {
+        velo_log_err("failed to allocate ir module\n");
         goto err;
     }
 
     //create function
-    func = velo_ir_func_new(entry_name);
+    velo_ir_func_t *func = velo_ir_func_new(mod, entry_name);
     if(!func) {
         velo_log_err("failed to allocate function\n");
         goto err;
     }
 
-    velo_ir_label_t current_label = 0;
-    velo_ir_reg_t tape_register = 1;
-    velo_ir_reg_t temp_register = 2;
-    velo_ir_reg_t noop_register = 3;
-    ADD(velo_ir_ins_alloca(tape_register, velo_ir_ins_operand_imm(tape_len)));
+    //create root block
+    velo_ir_bb_t *current_bb = velo_ir_bb_new(func);
+    ASSERT_BB(current_bb);
+    const velo_ir_reg_t *tape_reg = velo_ir_bb_emit_alloci(current_bb, tape_len);
+    ASSERT_REG(tape_reg);
 
-    //memset
-    const velo_ir_ins_arg_t arguments[3] = {
-        velo_ir_ins_arg(VELO_IR_TYPE_PTR, velo_ir_ins_operand_reg(tape_register)),
-        velo_ir_ins_arg(VELO_IR_TYPE_I32, velo_ir_ins_operand_imm(0)),
-        velo_ir_ins_arg(VELO_IR_TYPE_U64, velo_ir_ins_operand_imm(tape_len))
-    };
-    ADD(velo_ir_ins_call(VELO_IR_TYPE_PTR, tape_register, arguments, 3, "memset"));
-
+    const velo_ir_reg_t *val = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_I32, 0);
+    const velo_ir_reg_t *len = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_U64, tape_len);
+    ASSERT_REG(val);
+    ASSERT_REG(len);
+    tape_reg = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_PTR, "memset", (const velo_ir_reg_t *[]){ tape_reg, val, len }, 3);
+    ASSERT_REG(tape_reg);
+    
     for(size_t i = 0; i < velo_arr_len(tokens); i++) {
         velo_bf_token_t *tok = &tokens[i];
 
         switch(tok->type) {
             case VELO_BF_TOK_ARR_RIGHT: {
-                ADD(velo_ir_ins_add(VELO_IR_TYPE_PTR, tape_register, tape_register, velo_ir_ins_operand_imm(1)));
+                tape_reg = velo_ir_bb_emit_addi(current_bb, tape_reg, 1);
+                ASSERT_REG(tape_reg);
                 break;
             }
             case VELO_BF_TOK_ARR_LEFT: {
-                ADD(velo_ir_ins_sub(VELO_IR_TYPE_PTR, tape_register, tape_register, velo_ir_ins_operand_imm(1)));
+                tape_reg = velo_ir_bb_emit_subi(current_bb, tape_reg, 1);
+                ASSERT_REG(tape_reg);
                 break;
             }
             case VELO_BF_TOK_PLUS: {
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
-                ADD(velo_ir_ins_add(VELO_IR_TYPE_U8, temp_register, temp_register, velo_ir_ins_operand_imm(1)));
-                ADD(velo_ir_ins_store(VELO_IR_TYPE_U8, tape_register, temp_register));
+                const velo_ir_reg_t *load = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
+                ASSERT_REG(load);
+                const velo_ir_reg_t *add = velo_ir_bb_emit_addi(current_bb, load, 1);
+                ASSERT_REG(add);
+                ASSERT_INS_RES(velo_ir_bb_emit_store(current_bb, tape_reg, add));
                 break;
             }
             case VELO_BF_TOK_MINUS: {
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
-                ADD(velo_ir_ins_sub(VELO_IR_TYPE_U8, temp_register, temp_register, velo_ir_ins_operand_imm(1)));
-                ADD(velo_ir_ins_store(VELO_IR_TYPE_U8, tape_register, temp_register));
+                const velo_ir_reg_t *load = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
+                ASSERT_REG(load);
+                const velo_ir_reg_t *sub = velo_ir_bb_emit_subi(current_bb, load, 1);
+                ASSERT_REG(sub);
+                ASSERT_INS_RES(velo_ir_bb_emit_store(current_bb, tape_reg, sub));
                 break;
             }
             case VELO_BF_TOK_DOT: {
-
-                const velo_ir_ins_arg_t arguments[1] = {
-                    velo_ir_ins_arg(VELO_IR_TYPE_I32, velo_ir_ins_operand_reg(temp_register))
-                };
-                
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
-                ADD(velo_ir_ins_call(VELO_IR_TYPE_I32, noop_register, arguments, 1, "putchar"));
+                const velo_ir_reg_t *val = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
+                ASSERT_REG(val);
+                const velo_ir_reg_t *ret = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_VOID, "putchar", &val, 1);
+                ASSERT_REG(ret);
                 break;
             }
             case VELO_BF_TOK_COMMA: {
-                ADD(velo_ir_ins_call(VELO_IR_TYPE_U8, temp_register, NULL, 0, "getchar"));
+                const velo_ir_reg_t *ret = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_U8, "getchar", NULL, 0);
+                ASSERT_REG(ret);
+                ASSERT_INS_RES(velo_ir_bb_emit_store(current_bb, tape_reg, ret));
                 break;
             }
             case VELO_BF_TOK_BRACKET_OPEN: {
-                velo_bf_brackets_t b;
-                b.start = current_label++;
-                b.end = current_label++;
-                if(!velo_arr_push(brackets, b)) {
-                    velo_log_err("unable to allocate memory for bf brackets\n");
+
+                velo_ir_bb_t *start = velo_ir_bb_new(func);
+                velo_ir_bb_t *body = velo_ir_bb_new(func);
+                velo_ir_bb_t *end = velo_ir_bb_new(func);
+                ASSERT_BB(start);
+                ASSERT_BB(body);
+                ASSERT_BB(end);
+
+                //jump to the new block 'start'
+                ASSERT_INS_RES(velo_ir_bb_emit_jump(current_bb, start, &tape_reg, 1));
+
+                //start block
+                const velo_ir_reg_t *tptr = velo_ir_bb_emit_arg(start, VELO_IR_TYPE_PTR);
+                ASSERT_REG(tptr);
+                const velo_ir_reg_t *cnd = velo_ir_bb_emit_load(start, VELO_IR_TYPE_U8, tptr);
+                ASSERT_REG(cnd);
+                ASSERT_INS_RES(velo_ir_bb_emit_branch(start, VELO_IR_CND_IS_ZERO, cnd, end, body, &tptr, 1, &tptr, 1));
+
+                //body block
+                current_bb = body;
+                tape_reg = velo_ir_bb_emit_arg(current_bb, VELO_IR_TYPE_PTR);
+                ASSERT_REG(tape_reg);
+                
+                velo_bf_block_t block = {
+                    .start = start,
+                    .end = end,
+                };
+                if(!velo_arr_push(blocks, block)) {
+                    velo_log_err("unable to allocate memory for bf block\n");
                     goto err;
                 }
-
-                ADD(velo_ir_ins_label(b.start));
-                ADD(velo_ir_ins_load(VELO_IR_TYPE_U8, temp_register, tape_register));
-                ADD(velo_ir_ins_jump(VELO_IR_TYPE_U8, b.end, velo_ir_ins_operand_reg(temp_register), VELO_IR_INS_JUMP_ZERO));
                 break;
             }
             case VELO_BF_TOK_BRACKET_CLOSE: {
-                velo_bf_brackets_t b = velo_arr_pop(brackets);
-                ADD(velo_ir_ins_jump(VELO_IR_TYPE_U8, b.start, velo_ir_ins_operand_imm(0), VELO_IR_INS_JUMP_ALWAYS));
-                ADD(velo_ir_ins_label(b.end));
+                velo_bf_block_t block = velo_arr_pop(blocks);
+                ASSERT_INS_RES(velo_ir_bb_emit_jump(current_bb, block.start, &tape_reg, 1));
+                current_bb = block.end;
+                tape_reg = velo_ir_bb_emit_arg(current_bb, VELO_IR_TYPE_PTR);
+                ASSERT_REG(tape_reg);
                 break;
             }
             case VELO_BF_TOK_EOF:
             default: {
-                ADD(velo_ir_ins_ret_void());
+                ASSERT_INS_RES(velo_ir_bb_emit_return(current_bb));
                 break;
             }
         }
     }
 
-    if(!velo_ir_add_func(ir, func)) {
-        velo_log_err("failed to add function to ir\n");
-        goto err;
-    } else {
-        func = NULL;
-    }
-
-    velo_arr_free(brackets);
-    return ir;
+    velo_arr_free(blocks);
+    return mod;
 err:
-    velo_ir_func_free(func);
-    velo_ir_free(ir);
-    velo_arr_free(brackets);
+    velo_ir_module_free(mod);
+    velo_arr_free(blocks);
     return NULL;
 }

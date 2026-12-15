@@ -1,12 +1,11 @@
 #include "common/arr.h"
-#include "common/log.h"
 #include "converter.h"
 #include "token.h"
 #include "c.h"
 
-velo_ir_t *velo_c_compile(const char *filename, const char *content) {
+velo_ir_module_t *velo_c_compile(const char *filename, const char *content) {
     velo_c_token_t *tokens = NULL;
-    velo_ir_t *ir = NULL;
+    velo_ir_module_t *module = NULL;
 
     //tokenize the contents
     tokens = velo_c_tokenize(filename, content);
@@ -24,5 +23,5 @@ velo_ir_t *velo_c_compile(const char *filename, const char *content) {
 
 cleanup:
     velo_arr_free(tokens);
-    return ir;
+    return module;
 }

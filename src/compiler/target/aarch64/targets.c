@@ -1,5 +1,4 @@
 #include "compiler/target/target.h"
-#include "assembly.h"
 #include "targets.h"
 
 const velo_register_t velo_aarch64_registers[] = {
@@ -50,7 +49,7 @@ const velo_register_t velo_aarch64_registers[] = {
 
 const velo_target_t velo_aarch64_linux_gnu = {
     .triple_identifier = "aarch64-linux-gnu",
-    .assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
+    //.assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
     .symbol_prefix = "",
     .registers = velo_aarch64_registers,
     .register_count = sizeof(velo_aarch64_registers) / sizeof(*velo_aarch64_registers),
@@ -66,7 +65,7 @@ const velo_target_t velo_aarch64_linux_gnu = {
 
 const velo_target_t velo_aarch64_apple_darwin = {
     .triple_identifier = "aarch64-apple-darwin",
-    .assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
+    //.assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
     .symbol_prefix = "_",
     .registers = velo_aarch64_registers,
     .register_count = sizeof(velo_aarch64_registers) / sizeof(*velo_aarch64_registers),
