@@ -1,15 +1,22 @@
-#include "common/log.h"
 #include <stdio.h>
+#include "common/log.h"
 #include "rawr.h"
 
 #if defined(__WIN32)
     #include <windows.h>
-    #define delay(MS)   Sleep((MS))
+    #include <io.h>
+    #define velo_delay(MS)      Sleep((MS))
+    #define velo_isatty(FD)     _isatty((FD))
+    #define velo_fileno(F)      _fileno((F))
 #elif defined(__unix__)
     #include <unistd.h>
-    #define delay(MS)   usleep((MS) * 1000)
+    #define velo_delay(MS)      usleep((MS) * 1000)
+    #define velo_isatty(FD)     isatty((FD))
+    #define velo_fileno(F)      fileno((F))
 #else
-    #define delay(MS)
+    #define velo_delay(MS)
+    #define velo_isatty(FD)     0
+    #define velo_fileno(F)      0
 #endif
 
 static const char *rawr_c = "#include <stdio.h>\n\nint main(void) {\n\tprintf(\"rawr! 🦖\\n\");\n\treturn 0;\n}\n";
@@ -41,12 +48,13 @@ int32_t velo_rawr(const char *type) {
 
 int32_t velo_print_velo(uint16_t line_delay_ms, FILE *f) {
     int32_t res = 1;
+    int32_t do_delay = velo_isatty(velo_fileno(f));
     for(size_t i = 0; i < sizeof(velo_ascii_art) / sizeof(*velo_ascii_art); i++) {
-        if(i != 0) {
-            delay(line_delay_ms);
+        if(do_delay && i != 0 && line_delay_ms > 0) {
+            velo_delay(line_delay_ms);
         }
-        res = res && fputs(velo_ascii_art[i], f);
-        fflush(f);
+        res = res && (fputs(velo_ascii_art[i], f) != EOF);
+        res = res && (fflush(f) != EOF);
     }
     return res;
 }
