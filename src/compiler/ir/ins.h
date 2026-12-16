@@ -18,6 +18,7 @@ typedef enum velo_ir_ins_type_t {
     VELO_IR_INS_JUMP,
     VELO_IR_INS_BRANCH,
     VELO_IR_INS_RETURN,
+    VELO_IR_INS_RETURNI,
 } velo_ir_ins_type_t;
 
 typedef enum velo_ir_condition_t {
@@ -102,6 +103,14 @@ typedef struct velo_ir_ins_branch_t {
     size_t if_false_argc;
 } velo_ir_ins_branch_t;
 
+typedef struct velo_ir_ins_return_t {
+    const velo_ir_reg_t *value;
+} velo_ir_ins_return_t;
+
+typedef struct velo_ir_ins_returni_t {
+    uint64_t value;
+} velo_ir_ins_returni_t;
+
 typedef struct velo_ir_ins_t {
     velo_ir_ins_type_t type;
     
@@ -119,6 +128,8 @@ typedef struct velo_ir_ins_t {
         velo_ir_ins_call_t call;
         velo_ir_ins_jump_t jump;
         velo_ir_ins_branch_t branch;
+        velo_ir_ins_return_t ret;
+        velo_ir_ins_returni_t reti;
     };
 } velo_ir_ins_t;
 

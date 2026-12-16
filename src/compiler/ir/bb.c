@@ -335,13 +335,33 @@ int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, c
     return 1;
 }
 
-int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb) {
+int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb, const velo_ir_reg_t *value) {
     if(bb->state == VELO_IR_BB_STATE_LOCKED) {
         return 0;
     }
     bb->state = VELO_IR_BB_STATE_LOCKED;
     velo_ir_ins_t ins = {
         .type = VELO_IR_INS_RETURN,
+        .ret = {
+            .value = value,
+        }
+    };
+    if(!velo_arr_push(bb->instructions, ins)) {
+        return 0;
+    }
+    return 1;
+}
+
+int32_t velo_ir_bb_emit_returni(velo_ir_bb_t *bb, uint64_t value) {
+    if(bb->state == VELO_IR_BB_STATE_LOCKED) {
+        return 0;
+    }
+    bb->state = VELO_IR_BB_STATE_LOCKED;
+    velo_ir_ins_t ins = {
+        .type = VELO_IR_INS_RETURNI,
+        .reti = {
+            .value = value,
+        }
     };
     if(!velo_arr_push(bb->instructions, ins)) {
         return 0;

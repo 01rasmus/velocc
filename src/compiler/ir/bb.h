@@ -58,4 +58,5 @@ const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_t
 
 int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, const velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc);
 int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, const velo_ir_bb_t *dst_if_true, const velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc);
-int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb);
+int32_t velo_ir_bb_emit_returni(velo_ir_bb_t *bb, uint64_t value);
+int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb, const velo_ir_reg_t *value);

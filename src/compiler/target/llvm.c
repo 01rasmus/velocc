@@ -204,10 +204,6 @@ static int32_t emit_bb(FILE *f, velo_ir_bb_t *bb) {
                 
                 break;
             }
-            case VELO_IR_INS_RETURN: {
-                fprintf(f, "\n\tret void");
-                break;
-            }
             case VELO_IR_INS_JUMP: {
                 fprintf(f, "\n\tbr label %%l%" PRIu64, velo_ir_bb_id(ins->jump.block));
                 break;
@@ -230,6 +226,22 @@ static int32_t emit_bb(FILE *f, velo_ir_bb_t *bb) {
                 velo_btree_free(caller_args);
                 break;
             }
+            case VELO_IR_INS_RETURN: {
+                if(bb->func->return_type == VELO_IR_TYPE_VOID) {
+                    fprintf(f, "\n\tret void");
+                } else {
+                    fprintf(f, "\n\tret %s %%r%" PRIu64, llvm_type(bb->func->return_type), velo_ir_reg_id(ins->ret.value));
+                }
+                break;
+            }
+            case VELO_IR_INS_RETURNI: {
+                if(bb->func->return_type == VELO_IR_TYPE_VOID) {
+                    fprintf(f, "\n\tret void");
+                } else {
+                    fprintf(f, "\n\tret %s %" PRIu64, llvm_type(bb->func->return_type), ins->reti.value);
+                }
+                break;
+            }
             default:
                 velo_log_err("unknown instruction type '%d'\n", ins->type);
                 res = 0;
@@ -243,7 +255,7 @@ done:
 static int32_t emit_func(FILE *f, velo_ir_func_t *func) {
 
     int32_t res = 1;
-    fprintf(f, "\n\ndefine void @%s() {", func->name);
+    fprintf(f, "\n\ndefine %s @%s() {", llvm_type(func->return_type), func->name);
 
     for(size_t i = 0; i < velo_arr_len(func->blocks_indices); i++) {
         res = emit_bb(f, func->module->basic_blocks[func->blocks_indices[i]]);

@@ -4,6 +4,7 @@
 #include "common/arr.h"
 #include "common/log.h"
 #include "compiler/ir/reg.h"
+#include <assert.h>
 #include "emit.h"
 
 typedef struct velo_bf_block_t {
@@ -29,6 +30,12 @@ typedef struct velo_bf_block_t {
         goto err; \
     }
 
+#define ASSERT(COND) \
+    if(!(COND)) { \
+        velo_log_err("assertion failed at '%s:%i': '%s'\n", __FILE__, __LINE__, #COND); \
+        goto err; \
+    }
+    
 velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint64_t tape_len) {
     
     velo_bf_block_t *blocks = NULL;
@@ -39,7 +46,8 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
     }
 
     //create function
-    velo_ir_func_t *func = velo_ir_func_new(mod, entry_name);
+    velo_ir_type_t return_type = VELO_IR_TYPE_I32;
+    velo_ir_func_t *func = velo_ir_func_new(mod, entry_name, return_type);
     if(!func) {
         velo_log_err("failed to allocate function\n");
         goto err;
@@ -145,7 +153,8 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
             }
             case VELO_BF_TOK_EOF:
             default: {
-                ASSERT_INS_RES(velo_ir_bb_emit_return(current_bb));
+                ASSERT(return_type == VELO_IR_TYPE_I32);
+                ASSERT_INS_RES(velo_ir_bb_emit_returni(current_bb, 0));
                 break;
             }
         }
