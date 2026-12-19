@@ -1,4 +1,5 @@
 #include "common/arr.h"
+#include "common/list.h"
 #include "compiler/ir/ins.h"
 #include "compiler/ir/reg.h"
 #include "module.h"
@@ -6,16 +7,14 @@
 #include "bb.h"
 
 velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func) {
-    velo_ir_bb_t *bb = velo_ir_module_alloc_bb(func->module);
+    velo_ir_bb_t *bb = velo_ir_func_alloc_bb(func);
     if(!bb) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_START;
     bb->func = func;
-    bb->instructions = NULL;
-    if(!velo_arr_push(func->blocks_indices, velo_arr_len(func->module->basic_blocks) - 1)) {
-        return NULL;
-    }
+    bb->ins_first = NULL;
+    bb->ins_last = NULL;
     return bb;
 }
 
@@ -36,16 +35,16 @@ const velo_ir_reg_t *velo_ir_bb_emit_alloci(velo_ir_bb_t *bb, uint64_t size) {
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_ALLOCI,
         .alloci = {
             .ptr = reg,
             .size = size,
         },
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -58,19 +57,15 @@ const velo_ir_reg_t *velo_ir_bb_emit_arg(velo_ir_bb_t *bb, velo_ir_type_t arg_ty
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_ARG,
         .arg = {
             .dst = reg,
-            .arg_index = velo_arr_len(bb->arg_ins_indices),
+            .arg_index = bb->arg_count++,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
-    if(!velo_arr_push(bb->arg_ins_indices, velo_arr_len(bb->instructions) - 1)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -87,16 +82,15 @@ const velo_ir_reg_t *velo_ir_bb_emit_mov(velo_ir_bb_t *bb, const velo_ir_reg_t *
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_MOV,
         .mov = {
             .dst = reg,
             .val = value,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -109,16 +103,15 @@ const velo_ir_reg_t *velo_ir_bb_emit_movi(velo_ir_bb_t *bb, velo_ir_type_t type,
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_MOVI,
         .movi = {
             .dst = reg,
             .val = value,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -131,7 +124,8 @@ const velo_ir_reg_t *velo_ir_bb_emit_add(velo_ir_bb_t *bb, const velo_ir_reg_t *
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_ADD,
         .add = {
             .dst = reg,
@@ -139,9 +133,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_add(velo_ir_bb_t *bb, const velo_ir_reg_t *
             .rhs = rhs,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -154,7 +146,8 @@ const velo_ir_reg_t *velo_ir_bb_emit_addi(velo_ir_bb_t *bb, const velo_ir_reg_t 
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_ADDI,
         .addi = {
             .dst = reg,
@@ -162,9 +155,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_addi(velo_ir_bb_t *bb, const velo_ir_reg_t 
             .rhs = rhs,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -177,7 +168,8 @@ const velo_ir_reg_t *velo_ir_bb_emit_sub(velo_ir_bb_t *bb, const velo_ir_reg_t *
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_SUB,
         .sub = {
             .dst = reg,
@@ -185,9 +177,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_sub(velo_ir_bb_t *bb, const velo_ir_reg_t *
             .rhs = rhs,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -200,7 +190,8 @@ const velo_ir_reg_t *velo_ir_bb_emit_subi(velo_ir_bb_t *bb, const velo_ir_reg_t 
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_SUBI,
         .subi = {
             .dst = reg,
@@ -208,9 +199,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_subi(velo_ir_bb_t *bb, const velo_ir_reg_t 
             .rhs = rhs,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -223,16 +212,15 @@ const velo_ir_reg_t *velo_ir_bb_emit_load(velo_ir_bb_t *bb, velo_ir_type_t dst_t
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_LOAD,
         .load = {
             .dst = reg,
             .address = src_address,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -241,16 +229,15 @@ int32_t velo_ir_bb_emit_store(velo_ir_bb_t *bb, const velo_ir_reg_t *dst_address
         return 0;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_STORE,
         .store = {
             .value = value,
             .address = dst_address,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return 0;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return 1;
 }
 
@@ -263,21 +250,20 @@ const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_t
     if(!reg) {
         return NULL;
     }
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_CALL,
         .call = {
             .symbol = symbol,
             .ret = reg,
             .argc = argc,
-            .args = velo_ir_ins_copy_args(args, argc),
+            .args = velo_ir_ins_copy_args(bb->func->module->allocator, args, argc),
         }
     };
-    if(!ins.call.args) {
+    if(!ins->call.args) {
         return NULL;
     }
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return NULL;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return reg;
 }
 
@@ -291,20 +277,19 @@ int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, const velo_ir_bb_t *destination_b
     }
     bb->state = VELO_IR_BB_STATE_LOCKED;
 
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_JUMP,
         .jump = {
             .block = destination_block,
             .argc = argc,
-            .args = velo_ir_ins_copy_args(args, argc),
+            .args = velo_ir_ins_copy_args(bb->func->module->allocator, args, argc),
         }
     };
-    if(!ins.jump.args) {
+    if(!ins->jump.args) {
         return 0;
     }
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return 0;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return 1;
 }
 
@@ -313,25 +298,24 @@ int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, c
         return 0;
     }
     bb->state = VELO_IR_BB_STATE_LOCKED;
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_BRANCH,
         .branch = {
             .cnd_type = cnd_type,
             .condition = condition,
             .dst_if_true = dst_if_true,
             .if_true_argc = if_true_argc,
-            .if_true_args = velo_ir_ins_copy_args(if_true_args, if_true_argc),
+            .if_true_args = velo_ir_ins_copy_args(bb->func->module->allocator, if_true_args, if_true_argc),
             .dst_if_false = dst_if_false,
             .if_false_argc = if_false_argc,
-            .if_false_args = velo_ir_ins_copy_args(if_false_args, if_false_argc),
+            .if_false_args = velo_ir_ins_copy_args(bb->func->module->allocator, if_false_args, if_false_argc),
         }
     };
-    if(!ins.branch.if_false_args || !ins.branch.if_true_args) {
+    if(!ins->branch.if_false_args || !ins->branch.if_true_args) {
         return 0;
     }
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return 0;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return 1;
 }
 
@@ -340,15 +324,14 @@ int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb, const velo_ir_reg_t *value) {
         return 0;
     }
     bb->state = VELO_IR_BB_STATE_LOCKED;
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_RETURN,
         .ret = {
             .value = value,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return 0;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return 1;
 }
 
@@ -357,14 +340,13 @@ int32_t velo_ir_bb_emit_returni(velo_ir_bb_t *bb, uint64_t value) {
         return 0;
     }
     bb->state = VELO_IR_BB_STATE_LOCKED;
-    velo_ir_ins_t ins = {
+    velo_ir_ins_t *ins = velo_ir_ins_new(bb);
+    *ins = (velo_ir_ins_t){
         .type = VELO_IR_INS_RETURNI,
         .reti = {
             .value = value,
         }
     };
-    if(!velo_arr_push(bb->instructions, ins)) {
-        return 0;
-    }
+    velo_list_append(bb->ins_first, bb->ins_last, ins);
     return 1;
 }

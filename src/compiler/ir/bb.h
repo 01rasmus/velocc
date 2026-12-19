@@ -5,6 +5,7 @@
 #include "ins.h"
 
 typedef struct velo_ir_func_t velo_ir_func_t;
+typedef struct velo_ir_bb_t velo_ir_bb_t;
 
 typedef enum velo_ir_bb_state_t {
     VELO_IR_BB_STATE_START,
@@ -18,9 +19,16 @@ typedef enum velo_ir_bb_state_t {
 typedef struct velo_ir_bb_t {
     velo_ir_bb_state_t state;
     velo_ir_func_t *func;
-    velo_ir_ins_t *instructions;
-    uint32_t *arg_ins_indices; //points to the instructions array
     uint64_t index;
+    uint64_t arg_count;
+
+    //linked list
+    velo_ir_bb_t *next;
+    velo_ir_bb_t *prev;
+    
+    //instruction list
+    velo_ir_ins_t *ins_first;
+    velo_ir_ins_t *ins_last;
 } velo_ir_bb_t;
 
 velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func);

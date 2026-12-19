@@ -1,7 +1,10 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "common/arena.h"
 #include "reg.h"
+
+typedef struct velo_ir_ins_t velo_ir_ins_t;
 
 typedef enum velo_ir_ins_type_t {
     VELO_IR_INS_ALLOCI = 0,
@@ -131,6 +134,11 @@ typedef struct velo_ir_ins_t {
         velo_ir_ins_return_t ret;
         velo_ir_ins_returni_t reti;
     };
+
+    //linked list
+    velo_ir_ins_t *next;
+    velo_ir_ins_t *prev;
 } velo_ir_ins_t;
 
-const velo_ir_reg_t **velo_ir_ins_copy_args(const velo_ir_reg_t **args, size_t count);
+velo_ir_ins_t *velo_ir_ins_new(const velo_ir_bb_t *bb);
+const velo_ir_reg_t **velo_ir_ins_copy_args(velo_arena_allocator_t *allocator, const velo_ir_reg_t **args, size_t count);

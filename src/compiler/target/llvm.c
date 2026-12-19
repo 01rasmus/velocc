@@ -64,53 +64,49 @@ static int cmpr_caller_args(const void *a, const void *b) {
 static caller_arg_t *accumulate_caller_args(const velo_ir_func_t *func, const velo_ir_bb_t *bb, uint64_t arg_index) {
     caller_arg_t *args = NULL;
 
-    for(size_t i = 0; i < velo_arr_len(func->blocks_indices); i++) {
-        uint64_t bb_index = func->blocks_indices[i];
-        velo_ir_bb_t *other = func->module->basic_blocks[bb_index];
-
-        for(size_t ii = 0; ii < velo_arr_len(other->instructions); ii++) {
-            velo_ir_ins_t *ins = &other->instructions[ii];
-
-            switch(ins->type) {
-                case VELO_IR_INS_JUMP: {
-                    if(ins->jump.block == bb) {
-                        caller_arg_t ca = {
-                            .caller_value = ins->jump.args[arg_index],
-                            .caller_block = other
-                        };
-                        if(!velo_btree_find(args, &ca, cmpr_caller_args)) {
-                            velo_btree_ins(args, &ca, cmpr_caller_args);
+    for(velo_ir_func_t *fn = func->module->fn_first; fn; fn = fn->next) {
+        for(velo_ir_bb_t *other = fn->bb_first; other; other = other->next) {
+            for(velo_ir_ins_t *ins = other->ins_first; ins; ins = ins->next) {
+                switch(ins->type) {
+                    case VELO_IR_INS_JUMP: {
+                        if(ins->jump.block == bb) {
+                            caller_arg_t ca = {
+                                .caller_value = ins->jump.args[arg_index],
+                                .caller_block = other
+                            };
+                            if(!velo_btree_find(args, &ca, cmpr_caller_args)) {
+                                velo_btree_ins(args, &ca, cmpr_caller_args);
+                            }
                         }
+                        break;
                     }
-                    break;
+                    case VELO_IR_INS_BRANCH: {
+                        if(ins->branch.dst_if_true == bb) {
+                            caller_arg_t ca1 = {
+                                .caller_value = ins->branch.if_true_args[arg_index],
+                                .caller_block = other
+                            };
+                            if(!velo_btree_find(args, &ca1, cmpr_caller_args)) {
+                                velo_btree_ins(args, &ca1, cmpr_caller_args);
+                            }
+                        }
+                        if(ins->branch.dst_if_false == bb) {
+                            caller_arg_t ca2 = {
+                                .caller_value = ins->branch.if_false_args[arg_index],
+                                .caller_block = other
+                            };
+                            if(!velo_btree_find(args, &ca2, cmpr_caller_args)) {
+                                velo_btree_ins(args, &ca2, cmpr_caller_args);
+                            }
+                        }
+                        break;
+                    }
+                    default:
+                        break;
                 }
-                case VELO_IR_INS_BRANCH: {
-                    if(ins->branch.dst_if_true == bb) {
-                        caller_arg_t ca1 = {
-                            .caller_value = ins->branch.if_true_args[arg_index],
-                            .caller_block = other
-                        };
-                        if(!velo_btree_find(args, &ca1, cmpr_caller_args)) {
-                            velo_btree_ins(args, &ca1, cmpr_caller_args);
-                        }
-                    }
-                    if(ins->branch.dst_if_false == bb) {
-                        caller_arg_t ca2 = {
-                            .caller_value = ins->branch.if_false_args[arg_index],
-                            .caller_block = other
-                        };
-                        if(!velo_btree_find(args, &ca2, cmpr_caller_args)) {
-                            velo_btree_ins(args, &ca2, cmpr_caller_args);
-                        }
-                    }
-                    break;
-                }
-                default:
-                    break;
             }
         }
     }
-    
     return args;
 }
 
@@ -127,8 +123,8 @@ static int32_t emit_bb(FILE *f, velo_ir_bb_t *bb) {
     int32_t res = 1;
     
     fprintf(f, "\nl%"PRIu64 ":", velo_ir_bb_id(bb));
-    for(size_t i = 0; i < velo_arr_len(bb->instructions); i++) {
-        velo_ir_ins_t *ins = &bb->instructions[i];
+
+    for(velo_ir_ins_t *ins = bb->ins_first; ins; ins = ins->next) {
         switch(ins->type) {
             case VELO_IR_INS_ALLOCI: {
                 fprintf(f, "\n\t%%r%" PRIu64 " = alloca i8, i64 %" PRIu64, velo_ir_reg_id(ins->alloci.ptr), ins->alloci.size);
@@ -257,8 +253,8 @@ static int32_t emit_func(FILE *f, velo_ir_func_t *func) {
     int32_t res = 1;
     fprintf(f, "\n\ndefine %s @%s() {", llvm_type(func->return_type), func->name);
 
-    for(size_t i = 0; i < velo_arr_len(func->blocks_indices); i++) {
-        res = emit_bb(f, func->module->basic_blocks[func->blocks_indices[i]]);
+    for(velo_ir_bb_t *bb = func->bb_first; bb; bb = bb->next) {
+        res = emit_bb(f, bb);
         if(!res) {
             break;
         }
@@ -277,13 +273,14 @@ int32_t velo_target_emit_llvm_ir(FILE *f, velo_ir_module_t *ir_module, const vel
     fprintf(f, "\n\ndeclare ptr @memset(ptr, i32, i64)");
     fprintf(f, "\ndeclare i32 @putchar(i32)");
     fprintf(f, "\ndeclare i32 @getchar()");
-    
-    for(size_t i = 0; i < velo_arr_len(ir_module->functions); i++) {
-        res = emit_func(f, ir_module->functions[i]);
+
+    for(velo_ir_func_t *fn = ir_module->fn_first; fn != NULL; fn = fn->next) {
+        res = emit_func(f, fn);
         if(!res) {
             break;
         }
     }
+    
     fprintf(f, "\n");
     return res;
 }
