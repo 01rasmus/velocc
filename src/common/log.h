@@ -20,6 +20,9 @@
 #define velo_log_warn(...) \
     fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_YELLOW "warning: " VELO_RESET __VA_ARGS__)
 
+#define velo_log_debug(...) \
+    fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_CYAN "debug: " VELO_RESET __VA_ARGS__)
+    
 #define velo_log_err(...) \
     fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_RED "error: " VELO_RESET __VA_ARGS__)
 

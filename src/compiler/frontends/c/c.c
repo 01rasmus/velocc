@@ -3,7 +3,7 @@
 #include "token.h"
 #include "c.h"
 
-velo_ir_module_t *velo_c_compile(const char *filename, const char *content) {
+velo_ir_module_t *velo_c_compile(const char *filename, const char *content, velo_timings_t *timings) {
     velo_c_token_t *tokens = NULL;
     velo_ir_module_t *module = NULL;
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "common/time.h"
 #include "cli/args.h"
 
 typedef struct velo_ir_module_t velo_ir_module_t; 
@@ -7,7 +8,7 @@ typedef struct velo_target_t velo_target_t;
 
 typedef struct velo_compiler_frontend_t {
     const char *file_ending;
-    velo_ir_module_t *(*compile)(const char *filename, const char *content);
+    velo_ir_module_t *(*compile)(const char *filename, const char *content, velo_timings_t *timings);
 } velo_compiler_frontend_t;
 
-int32_t velo_compile(const char *filename, const velo_target_t *target, velo_args_t *args);
+int32_t velo_compile(const char *filename, const velo_target_t *target, velo_args_t *args, velo_timings_t *timings);

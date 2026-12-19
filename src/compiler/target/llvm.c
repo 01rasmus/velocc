@@ -4,7 +4,6 @@
 #include "compiler/ir/func.h"
 #include "compiler/ir/ins.h"
 #include "compiler/ir/bb.h"
-#include "common/arr.h"
 #include "common/btree.h"
 #include "common/log.h"
 #include "compiler/ir/reg.h"

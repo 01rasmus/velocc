@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include "common/time.h"
 #include "compiler/target/llvm.h"
 #include "frontends/bf/bf.h"
 #include "frontends/c/c.h"
@@ -12,10 +13,10 @@ velo_compiler_frontend_t frontends[] = {
     { .file_ending = ".bf", .compile = velo_bf_compile }
 };
 
-int32_t velo_compile(const char *filename, const velo_target_t *target, velo_args_t *args) {
+int32_t velo_compile(const char *filename, const velo_target_t *target, velo_args_t *args, velo_timings_t *timings) {
     int32_t res = 1;
     char *content = NULL;
-    velo_ir_module_t *(*compile)(const char *filename, const char *content) = NULL;
+    velo_ir_module_t *(*compile)(const char *filename, const char *content, velo_timings_t *timings) = NULL;
 
     //infer what frontend to use
     for(int32_t i = 0; i < sizeof(frontends) / sizeof(*frontends); i++) {
@@ -39,6 +40,7 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
 
     //load file
     const char *err = NULL;
+    double start = velo_time_now_ms();
     content = velo_str_from_file(filename, &err);
     if(!content) {
         res = 0;
@@ -49,9 +51,10 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
         }
         goto cleanup;
     }
+    timings->file_load += velo_time_now_ms() - start;
 
     //compile
-    velo_ir_module_t *module = compile(filename, content);
+    velo_ir_module_t *module = compile(filename, content, timings);
     if(!module) {
         res = 0;
         goto cleanup;
@@ -59,7 +62,9 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
 
     //compile to llvm ir and exit
     if(args->emit_llvm_ir) {
+        start = velo_time_now_ms();
         res = velo_target_emit_llvm_ir(stdout, module, target);
+        timings->target_emission += velo_time_now_ms() - start;
         goto cleanup;
     }
 

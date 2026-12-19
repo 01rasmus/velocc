@@ -20,6 +20,7 @@ typedef struct velo_args_t {
     const char *target;
 
     //common flags
+    int32_t measure_timings;
     int32_t emit_llvm_ir;
     int32_t emit_assembly;
 } velo_args_t;

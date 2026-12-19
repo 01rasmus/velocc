@@ -71,6 +71,11 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
             continue;
         }
 
+        if(strcmp(arg, "--timings") == 0) {
+            args->measure_timings = 1;
+            continue;
+        }
+
         //check if the argument starts with "-" or "--", then it's an unknown option
         if(arg[0] == '-' || (arg[0] == '-' && arg[1] == '-')) {
             velo_log_err("the command line option \"%s\" could not be recognized\n", arg);
