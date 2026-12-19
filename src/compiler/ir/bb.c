@@ -1,5 +1,6 @@
-#include "common/arr.h"
+#include "common/arena.h"
 #include "common/list.h"
+#include "common/log.h"
 #include "compiler/ir/ins.h"
 #include "compiler/ir/reg.h"
 #include "module.h"
@@ -16,6 +17,17 @@ velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func) {
     bb->ins_first = NULL;
     bb->ins_last = NULL;
     return bb;
+}
+
+int32_t velo_ir_bb_add_predecessor_edge(velo_ir_bb_t *dst, const velo_ir_bb_t *src, const velo_ir_reg_t **termination_args) {
+    velo_ir_bb_predecessor_t *pred = velo_aa_calloc(src->func->module->allocator, 1, sizeof(velo_ir_bb_predecessor_t));
+    if(!pred) {
+        return 0;
+    }
+    pred->src = src;
+    pred->termination_args = termination_args;
+    velo_list_append(dst->pred_first, dst->pred_last, pred);
+    return 1;
 }
 
 uint64_t velo_ir_bb_id(const velo_ir_bb_t *bb) {
@@ -271,7 +283,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_t
   * VELO_IR_BB_STATE_LOCKED functions
   */
 
-int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, const velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc) {
+int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc) {
     if(bb->state == VELO_IR_BB_STATE_LOCKED) {
         return 0;
     }
@@ -286,14 +298,17 @@ int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, const velo_ir_bb_t *destination_b
             .args = velo_ir_ins_copy_args(bb->func->module->allocator, args, argc),
         }
     };
-    if(!ins->jump.args) {
+    if(argc && !ins->jump.args) {
         return 0;
     }
     velo_list_append(bb->ins_first, bb->ins_last, ins);
+    if(!velo_ir_bb_add_predecessor_edge(destination_block, bb, ins->jump.args)) {
+        return 0;
+    }
     return 1;
 }
 
-int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, const velo_ir_bb_t *dst_if_true, const velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc) {
+int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, velo_ir_bb_t *dst_if_true, velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc) {
     if(bb->state == VELO_IR_BB_STATE_LOCKED) {
         return 0;
     }
@@ -316,6 +331,12 @@ int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, c
         return 0;
     }
     velo_list_append(bb->ins_first, bb->ins_last, ins);
+    if(!velo_ir_bb_add_predecessor_edge(dst_if_false, bb, ins->branch.if_false_args)) {
+        return 0;
+    }
+    if(!velo_ir_bb_add_predecessor_edge(dst_if_true, bb, ins->branch.if_true_args)) {
+        return 0;
+    }
     return 1;
 }
 

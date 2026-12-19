@@ -4,15 +4,9 @@
 #include "compiler/ir/func.h"
 #include "compiler/ir/ins.h"
 #include "compiler/ir/bb.h"
-#include "common/btree.h"
 #include "common/log.h"
 #include "compiler/ir/reg.h"
 #include "llvm.h"
-
-typedef struct caller_arg_t {
-    const velo_ir_bb_t *caller_block;
-    const velo_ir_reg_t *caller_value;
-} caller_arg_t;
 
 const char *llvm_type(velo_ir_type_t type) {
     switch (type) {
@@ -30,83 +24,6 @@ const char *llvm_type(velo_ir_type_t type) {
         case VELO_IR_TYPE_F64:  return "f64";
     }
     return "unk";
-}
-
-static int cmpr_caller_args(const void *a, const void *b) {
-    const caller_arg_t *lhs = a;
-    const caller_arg_t *rhs = b;
-
-    uintptr_t lb = (uintptr_t)lhs->caller_block;
-    uintptr_t rb = (uintptr_t)rhs->caller_block;
-    uintptr_t lv = (uintptr_t)lhs->caller_value;
-    uintptr_t rv = (uintptr_t)rhs->caller_value;
-    
-    if(lb == rb) {
-        if(lv > rv) {
-            return 1;
-        }
-        if(lv < rv) {
-            return -1;
-        }
-        return 0;
-    }
-    
-    if(lb > rb) {
-        return 1;
-    }
-    if(lb < rb) {
-        return -1;
-    }
-    return 0;
-}
-
-static caller_arg_t *accumulate_caller_args(const velo_ir_func_t *func, const velo_ir_bb_t *bb, uint64_t arg_index) {
-    caller_arg_t *args = NULL;
-
-    for(velo_ir_func_t *fn = func->module->fn_first; fn; fn = fn->next) {
-        for(velo_ir_bb_t *other = fn->bb_first; other; other = other->next) {
-            for(velo_ir_ins_t *ins = other->ins_first; ins; ins = ins->next) {
-                switch(ins->type) {
-                    case VELO_IR_INS_JUMP: {
-                        if(ins->jump.block == bb) {
-                            caller_arg_t ca = {
-                                .caller_value = ins->jump.args[arg_index],
-                                .caller_block = other
-                            };
-                            if(!velo_btree_find(args, &ca, cmpr_caller_args)) {
-                                velo_btree_ins(args, &ca, cmpr_caller_args);
-                            }
-                        }
-                        break;
-                    }
-                    case VELO_IR_INS_BRANCH: {
-                        if(ins->branch.dst_if_true == bb) {
-                            caller_arg_t ca1 = {
-                                .caller_value = ins->branch.if_true_args[arg_index],
-                                .caller_block = other
-                            };
-                            if(!velo_btree_find(args, &ca1, cmpr_caller_args)) {
-                                velo_btree_ins(args, &ca1, cmpr_caller_args);
-                            }
-                        }
-                        if(ins->branch.dst_if_false == bb) {
-                            caller_arg_t ca2 = {
-                                .caller_value = ins->branch.if_false_args[arg_index],
-                                .caller_block = other
-                            };
-                            if(!velo_btree_find(args, &ca2, cmpr_caller_args)) {
-                                velo_btree_ins(args, &ca2, cmpr_caller_args);
-                            }
-                        }
-                        break;
-                    }
-                    default:
-                        break;
-                }
-            }
-        }
-    }
-    return args;
 }
 
 static void emit_arguments(FILE *f, const velo_ir_reg_t **args, size_t argc) {
@@ -209,16 +126,14 @@ static int32_t emit_bb(FILE *f, velo_ir_bb_t *bb) {
                 break;
             }
             case VELO_IR_INS_ARG: {
-                caller_arg_t *caller_args = accumulate_caller_args(bb->func, bb, ins->arg.arg_index);
+                int32_t i = 0;
                 fprintf(f, "\n\t%%r%" PRIu64 " = phi %s ", velo_ir_reg_id(ins->arg.dst), llvm_type(ins->arg.dst->type));
-                for(size_t i = 0; i < velo_btree_len(caller_args); i++) {
-                    if(i) {
+                for(velo_ir_bb_predecessor_t *pred = bb->pred_first; pred; pred = pred->next) {
+                    if(i++) {
                         fprintf(f, ", ");
                     }
-                    caller_arg_t *ca = &caller_args[i];
-                    fprintf(f, "[ %%r%" PRIu64 ", %%l%" PRIu64 " ]", velo_ir_reg_id(ca->caller_value), velo_ir_bb_id(ca->caller_block));
+                    fprintf(f, "[ %%r%" PRIu64 ", %%l%" PRIu64 " ]", velo_ir_reg_id(pred->termination_args[ins->arg.arg_index]), velo_ir_bb_id(pred->src));
                 }
-                velo_btree_free(caller_args);
                 break;
             }
             case VELO_IR_INS_RETURN: {
@@ -273,7 +188,7 @@ int32_t velo_target_emit_llvm_ir(FILE *f, velo_ir_module_t *ir_module, const vel
     fprintf(f, "\ndeclare i32 @putchar(i32)");
     fprintf(f, "\ndeclare i32 @getchar()");
 
-    for(velo_ir_func_t *fn = ir_module->fn_first; fn != NULL; fn = fn->next) {
+    for(velo_ir_func_t *fn = ir_module->fn_first; fn; fn = fn->next) {
         res = emit_func(f, fn);
         if(!res) {
             break;

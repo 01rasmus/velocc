@@ -4,6 +4,7 @@
 #include "reg.h"
 #include "ins.h"
 
+typedef struct velo_ir_bb_predecessor_t velo_ir_bb_predecessor_t;
 typedef struct velo_ir_func_t velo_ir_func_t;
 typedef struct velo_ir_bb_t velo_ir_bb_t;
 
@@ -13,9 +14,14 @@ typedef enum velo_ir_bb_state_t {
     VELO_IR_BB_STATE_LOCKED,
 } velo_ir_bb_state_t;
 
-/**
- * basic block
- */
+typedef struct velo_ir_bb_predecessor_t {
+    velo_ir_bb_predecessor_t *next;
+    velo_ir_bb_predecessor_t *prev;
+
+    const velo_ir_bb_t *src;                 //the predecessor basic block
+    const velo_ir_reg_t **termination_args;  //its termination arguments
+} velo_ir_bb_predecessor_t;
+
 typedef struct velo_ir_bb_t {
     velo_ir_bb_state_t state;
     velo_ir_func_t *func;
@@ -29,9 +35,14 @@ typedef struct velo_ir_bb_t {
     //instruction list
     velo_ir_ins_t *ins_first;
     velo_ir_ins_t *ins_last;
+
+    //predecessors list
+    velo_ir_bb_predecessor_t *pred_first;
+    velo_ir_bb_predecessor_t *pred_last;
 } velo_ir_bb_t;
 
 velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func);
+int32_t velo_ir_bb_add_predecessor_edge(velo_ir_bb_t *dst, const velo_ir_bb_t *src, const velo_ir_reg_t **termination_args);
 uint64_t velo_ir_bb_id(const velo_ir_bb_t *bb);
 
 /**
@@ -64,7 +75,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_t
   * (that means that only one branch instruction is allowed)
   */
 
-int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, const velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc);
-int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, const velo_ir_bb_t *dst_if_true, const velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc);
+int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc);
+int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, velo_ir_bb_t *dst_if_true, velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc);
 int32_t velo_ir_bb_emit_returni(velo_ir_bb_t *bb, uint64_t value);
 int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb, const velo_ir_reg_t *value);
