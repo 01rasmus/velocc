@@ -1,9 +1,9 @@
 #include <stdlib.h>
-#include "common/time.h"
 #include "compiler/target/llvm.h"
 #include "frontends/bf/bf.h"
 #include "frontends/c/c.h"
 #include "target/target.h"
+#include "common/time.h"
 #include "common/str.h"
 #include "common/log.h"
 #include "compiler.h"

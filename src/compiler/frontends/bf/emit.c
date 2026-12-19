@@ -1,10 +1,9 @@
-#include "compiler/ir/bb.h"
 #include "compiler/ir/module.h"
 #include "compiler/ir/func.h"
+#include "compiler/ir/reg.h"
+#include "compiler/ir/bb.h"
 #include "common/arr.h"
 #include "common/log.h"
-#include "compiler/ir/reg.h"
-#include <assert.h>
 #include "emit.h"
 
 typedef struct velo_bf_block_t {

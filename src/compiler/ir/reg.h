@@ -3,7 +3,6 @@
 
 typedef struct velo_ir_bb_t velo_ir_bb_t;
 typedef struct velo_ir_reg_t velo_ir_reg_t;
-typedef struct velo_ir_module_t velo_ir_module_t;
 
 typedef enum velo_ir_type_t {
     VELO_IR_TYPE_VOID,
@@ -21,8 +20,8 @@ typedef enum velo_ir_type_t {
 } velo_ir_type_t;
 
 typedef struct velo_ir_reg_t {
-    uint64_t index;
     velo_ir_type_t type;
+    uint64_t index;
     
     //linked list
     velo_ir_reg_t *next;
