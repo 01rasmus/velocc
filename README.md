@@ -20,6 +20,7 @@ I have used chatgpt to learn and discuss with in order to understand concepts ab
 
 #### References
 - [N2176.pdf](https://bolha.dev/blau_araujo/cblc/raw/commit/2bbee7c9ff6fcc10018015f100f5f27e24c0508b/c17/iso-iec-9899-2017.pdf) - A draft of the C17 standard specification.  
+- [Unicode.org's Unicode Character Database](https://www.unicode.org/Public/18.0.0/ucd/) - In order to estimate the display width of unicode characters(like [wcwidth](https://man7.org/linux/man-pages/man3/wcwidth.3.html) does on POSIX systems) the file [EastAsianWidth.txt](https://www.unicode.org/Public/18.0.0/ucd/EastAsianWidth.txt) was used to determine characters with two-column display width(category F, W and A, but is unused currently), and the file [extracted/DerivedGeneralCategory.txt](https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt) was used to get the control characters(category Cc) and the zero width characters(category Mn, Me and Cf).  
 - [Rui Ueyama's YouTube Channel](https://www.youtube.com/@RuiUeyama) - His livestreams have been helpful and entertaning.  
 - [9cc](https://github.com/rui314/9cc) - One of Rui Ueyama's hobby compilers. It has been helpful when implementing and understanding [basic blocks](https://en.wikipedia.org/wiki/Basic_block) in IR and [register allocation](https://en.wikipedia.org/wiki/Register_allocation).  
 - [chibicc](https://github.com/rui314/chibicc) - Another one of Rui Ueyama's c compilers.  

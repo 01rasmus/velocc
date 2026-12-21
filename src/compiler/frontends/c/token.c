@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <ctype.h>
 #include <string.h>
+#include "common/unicode.h"
 #include "common/arr.h"
 #include "common/log.h"
 #include "common/str.h"
@@ -112,7 +113,7 @@ size_t parse_identifier(const char *c) {
             break;
         }
 
-        if(!velo_char_is_valid_ident(unicode, c == start, len)) {
+        if(!velo_unicode_is_valid_indent(unicode, c == start, len)) {
             break;
         }
 
@@ -281,7 +282,7 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
         uint32_t unicode;
         size_t dec_bytes = velo_unicode_decode(c, &unicode);
         if(dec_bytes) {
-            if(velo_char_is_valid_ident(unicode, 1, dec_bytes)) {
+            if(velo_unicode_is_valid_indent(unicode, 1, dec_bytes)) {
                 size_t len = parse_identifier(c);
                 tok_add(VELO_C_TOK_IDENTIFIER, len);
                 cur_advance(len);
