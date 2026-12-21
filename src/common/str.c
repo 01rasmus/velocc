@@ -90,7 +90,6 @@ size_t velo_str_advance_cur(const char *str, size_t amount, size_t *line, size_t
 
         size_t char_width = velo_unicode_byte_width(c);
         if(char_width == 0) {
-            printf("wtf %s\n", c);
             char_width = 1;
         }
         
