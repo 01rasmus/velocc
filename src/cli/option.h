@@ -4,7 +4,8 @@
 
 #define VELO_ARG_OPT_GRP_GENERAL                0
 #define VELO_ARG_OPT_GRP_COMPILATION            1
-#define VELO_ARG_OPT_GRP_DIAGNOSTICS            2
+#define VELO_ARG_OPT_GRP_TARGET                 2
+#define VELO_ARG_OPT_GRP_DIAGNOSTICS            3
 
 #define VELO_ARG_OPT_FLAG(GROUP, CMD, DESCRIPTION, DST) \
     ((velo_arg_option_t){.type = VELO_ARG_OPTION_FLAG, .group = (GROUP), .command = (CMD), .description = (DESCRIPTION), .flag = {.flag_dst = &(DST)}})

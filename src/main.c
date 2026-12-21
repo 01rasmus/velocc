@@ -48,13 +48,6 @@ int main(int argc, char **argv) {
         goto done;
     }
 
-    //check if there were any files
-    if(velo_arr_len(args.files) == 0) {
-        velo_log_err("no input files\n");
-        res = VELO_EXIT_ERR_ARGS;
-        goto done;
-    }
-
     //check the target
     const velo_target_t *target = velo_target_host();
     if(args.target) {
@@ -67,6 +60,18 @@ int main(int argc, char **argv) {
     }
     if(!target) {
         velo_log_err("can not compile into host target '" VELO_HOST_TRIPLE "'\n");
+        res = VELO_EXIT_ERR_ARGS;
+        goto done;
+    }
+
+    if(args.host_target) {
+        fprintf(stdout, "%s\n", target->triple_identifier);
+        goto done;
+    }
+
+    //check if there were any files
+    if(velo_arr_len(args.files) == 0) {
+        velo_log_err("no input files\n");
         res = VELO_EXIT_ERR_ARGS;
         goto done;
     }

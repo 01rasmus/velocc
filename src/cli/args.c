@@ -81,6 +81,7 @@ int32_t velo_args_show_help(FILE *stream, const char *bin, velo_arg_option_t *op
 
     int32_t pass = print_group_options(stream, VELO_ARG_OPT_GRP_GENERAL, "general", options, option_count);
     pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_COMPILATION, "compilation", options, option_count);
+    pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_TARGET, "target", options, option_count);
     pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_DIAGNOSTICS, "diagnostic", options, option_count);
     
     fprintf(stream, "\n%s\n", repo_link);

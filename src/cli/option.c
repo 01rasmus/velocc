@@ -6,16 +6,18 @@
 
 velo_arg_option_t *velo_arg_options_init(velo_args_t *out_args, size_t *out_option_count) {
     velo_arg_option_t options[] = {
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--help", "Print this information.", out_args->help),
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--version", "Print the compiler version.", out_args->version),
-        VELO_ARG_OPT_PARAM_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--rawr", "Create a new entry point source file.", "language", out_args->rawr),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--help", "print this information.", out_args->help),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--version", "print the compiler version.", out_args->version),
+        VELO_ARG_OPT_PARAM_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--rawr", "create a new entry point source file.", "language", out_args->rawr),
         
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "--emit-llvm-ir", "Compile the source into LLVM IR.", out_args->emit_llvm_ir),
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "-S", "Compile the source into assembly.", out_args->emit_assembly),
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "--list-targets", "Print a list of all available target triples.", out_args->list_targets),
-        VELO_ARG_OPT_PARAM_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "--target", "Specify which target to compile for.", "target-triple", out_args->target),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "--emit-llvm-ir", "compile the source into LLVM IR.", out_args->emit_llvm_ir),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "-S", "compile the source into assembly.", out_args->emit_assembly),
         
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--timings", "Print out timing information at the end of the compilation.", out_args->measure_timings),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_TARGET, "--list-targets", "print a list of all available target triples.", out_args->list_targets),
+        VELO_ARG_OPT_PARAM_FLAG(VELO_ARG_OPT_GRP_TARGET, "--target", "specify which target to compile for.", "target-triple", out_args->target),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_TARGET, "--host-target", "print the triple of the host system.", out_args->host_target),
+        
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--timings", "print timing information at the end of the compilation.", out_args->measure_timings),
     };
     velo_arg_option_t *options_copy = malloc(sizeof(options));
     if(!options_copy) {
