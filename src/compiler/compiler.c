@@ -16,7 +16,7 @@ velo_compiler_frontend_t frontends[] = {
 int32_t velo_compile(const char *filename, const velo_target_t *target, velo_args_t *args, velo_timings_t *timings) {
     int32_t res = 1;
     char *content = NULL;
-    velo_ir_module_t *(*compile)(const char *filename, const char *content, velo_timings_t *timings) = NULL;
+    velo_ir_module_t *(*compile)(const char *filename, const char *content, velo_args_t *args, velo_timings_t *timings) = NULL;
 
     //infer what frontend to use
     for(int32_t i = 0; i < sizeof(frontends) / sizeof(*frontends); i++) {
@@ -54,7 +54,7 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
     timings->file_load += velo_time_now_ms() - start;
 
     //compile
-    velo_ir_module_t *module = compile(filename, content, timings);
+    velo_ir_module_t *module = compile(filename, content, args, timings);
     if(!module) {
         res = 0;
         goto cleanup;

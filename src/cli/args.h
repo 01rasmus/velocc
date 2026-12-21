@@ -20,6 +20,10 @@ typedef struct velo_args_t {
     //target
     const char *target;
 
+    //brainfuck options
+    int64_t bf_tape_len;
+    const char *bf_entry_name;
+    
     //common flags
     int32_t emit_llvm_ir;
     int32_t emit_assembly;

@@ -1,22 +1,32 @@
 #include <stdlib.h>
 #include <string.h>
 #include "common/log.h"
+#include "common/str.h"
 #include "option.h"
 #include "args.h"
 
 velo_arg_option_t *velo_arg_options_init(velo_args_t *out_args, size_t *out_option_count) {
     velo_arg_option_t options[] = {
+
+        /* general options */
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--help", "print this information.", out_args->help),
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--version", "print the compiler version.", out_args->version),
-        VELO_ARG_OPT_PARAM_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--rawr", "create a new entry point source file.", "language", out_args->rawr),
-        
+        VELO_ARG_OPT_STR_FLAG(VELO_ARG_OPT_GRP_GENERAL, "--rawr", "create a new entry point source file.", "language", out_args->rawr),
+
+        /* brainfuck specific options */
+        VELO_ARG_OPT_STR_FLAG(VELO_ARG_OPT_GRP_BRAINFUCK, "--bf-entry-name", "specify the name of the entry of the brainfuck program. defaults to 'main'.", "name", out_args->bf_entry_name),
+        VELO_ARG_OPT_INT_FLAG(VELO_ARG_OPT_GRP_BRAINFUCK, "--bf-tape-len", "specify the length of the tape in bytes. defaults to '30000'.", "size", out_args->bf_tape_len),
+
+        /* compilation options */
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "--emit-llvm-ir", "compile the source into LLVM IR.", out_args->emit_llvm_ir),
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_COMPILATION, "-S", "compile the source into assembly.", out_args->emit_assembly),
-        
+
+        /* target options */
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_TARGET, "--list-targets", "print a list of all available target triples.", out_args->list_targets),
-        VELO_ARG_OPT_PARAM_FLAG(VELO_ARG_OPT_GRP_TARGET, "--target", "specify which target to compile for.", "target-triple", out_args->target),
+        VELO_ARG_OPT_STR_FLAG(VELO_ARG_OPT_GRP_TARGET, "--target", "specify which target to compile for.", "target-triple", out_args->target),
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_TARGET, "--host-target", "print the triple of the host system.", out_args->host_target),
-        
+
+        /* diagnostic options */
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--timings", "print timing information at the end of the compilation.", out_args->measure_timings),
     };
     velo_arg_option_t *options_copy = malloc(sizeof(options));
@@ -38,12 +48,27 @@ int32_t velo_arg_option_parse(velo_arg_option_t *options, size_t option_count, c
                     *(option->flag.flag_dst) = 1;
                     return 1;
                 }
-                case VELO_ARG_OPTION_PARAM_FLAG: {
+                case VELO_ARG_OPTION_STR_FLAG: {
                     if(rem_argc < 2) {
-                        velo_log_err("the command line option '%s' was invalid because '<%s>' was not provided\n", option->command, option->param_flag.param_name);
+                        velo_log_err("the command line option '%s' was invalid because '<%s>' was not provided\n", option->command, option->str_flag.param_name);
                         return -1;
                     }
-                    *(option->param_flag.param_dst) = rem_argv[1];
+                    *(option->str_flag.param_dst) = rem_argv[1];
+                    return 2;
+                }
+                case VELO_ARG_OPTION_INT_FLAG: {
+                    if(rem_argc < 2) {
+                        velo_log_err("the command line option '%s' was invalid because '<%s>' was not provided\n", option->command, option->int_flag.param_name);
+                        return -1;
+                    }
+
+                    //parse the integer
+                    int64_t integer;
+                    if(!velo_str_to_i64(rem_argv[1], &integer)) {
+                        velo_log_err("the parameter '<%s>' of command line option '%s' was invalid because '%s' is not a valid integer\n", option->int_flag.param_name, option->command, rem_argv[1]);
+                        return -1;
+                    }
+                    *(option->int_flag.param_dst) = integer;
                     return 2;
                 }
                 default:

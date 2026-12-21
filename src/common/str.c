@@ -1,3 +1,5 @@
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
@@ -99,4 +101,22 @@ size_t velo_str_advance_cur(const char *str, size_t amount, size_t *line, size_t
 
     ptrdiff_t diff = c - str;
     return diff == amount ? diff : 0;
+}
+
+int32_t velo_str_to_i64(const char *str, int64_t *out) {
+    errno = 0;
+    char *end;
+    intmax_t i = strtoimax(str, &end, 0);
+    if(*end != '\0') {
+        return 0;
+    }
+    if(errno == ERANGE) {
+        return 0;
+    }
+    if(i > INT64_MAX || i < INT64_MIN) {
+        return 0;
+    }
+    
+    *out = (int64_t)i;
+    return 1;
 }

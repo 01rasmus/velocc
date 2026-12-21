@@ -63,10 +63,14 @@ static int32_t print_group_options(FILE *stream, size_t group_code, const char *
                 print_description(stream, option->description);
                 break;
             }
-            case VELO_ARG_OPTION_PARAM_FLAG: {
-                fill_space(stream, fprintf(stream, "  %s <%s>", option->command, option->param_flag.param_name));
+            case VELO_ARG_OPTION_STR_FLAG: {
+                fill_space(stream, fprintf(stream, "  %s <%s>", option->command, option->str_flag.param_name));
                 print_description(stream, option->description);
-                
+                break;
+            }
+            case VELO_ARG_OPTION_INT_FLAG: {
+                fill_space(stream, fprintf(stream, "  %s <%s>", option->command, option->int_flag.param_name));
+                print_description(stream, option->description);
                 break;
             }
             default:
@@ -80,6 +84,7 @@ int32_t velo_args_show_help(FILE *stream, const char *bin, velo_arg_option_t *op
     fprintf(stream, "usage: %s [options] file...\n", bin);
 
     int32_t pass = print_group_options(stream, VELO_ARG_OPT_GRP_GENERAL, "general", options, option_count);
+    pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_BRAINFUCK, "brainfuck specific", options, option_count);
     pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_COMPILATION, "compilation", options, option_count);
     pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_TARGET, "target", options, option_count);
     pass = pass && print_group_options(stream, VELO_ARG_OPT_GRP_DIAGNOSTICS, "diagnostic", options, option_count);
