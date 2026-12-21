@@ -4,6 +4,8 @@
 
 #define VELO_VERSION    "0.0.1"
 
+typedef struct velo_arg_option_t velo_arg_option_t;
+
 typedef struct velo_args_t {
     char **files;
 
@@ -13,8 +15,7 @@ typedef struct velo_args_t {
     int32_t list_targets;
 
     //super duper mega important rawr command 🦖
-    const char* rawr_type; // 'c' or 'bf'
-    int32_t rawr;
+    const char* rawr; // 'c' or 'bf'
 
     //target
     const char *target;
@@ -26,7 +27,7 @@ typedef struct velo_args_t {
 } velo_args_t;
 
 velo_args_t velo_args_init();
-int32_t velo_args_show_help(FILE *stream, const char *bin);
+int32_t velo_args_show_help(FILE *stream, const char *bin, velo_arg_option_t *options, size_t option_count);
 int32_t velo_args_show_version(FILE *stream);
 int32_t velo_args_parse(velo_args_t *args, int argc, char **argv);
 void velo_args_deinit(velo_args_t *args);

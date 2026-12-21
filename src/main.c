@@ -20,9 +20,8 @@ int main(int argc, char **argv) {
         goto done;
     }
 
-    //show help
+    //the help command was issued, it is printed inside the parse function so just exit
     if(args.help) {
-        velo_args_show_help(stdout, argv[0]);
         goto done;
     }
 
@@ -43,7 +42,7 @@ int main(int argc, char **argv) {
 
     //super important rawr command
     if(args.rawr) {
-        if(!velo_rawr(args.rawr_type)) {
+        if(!velo_rawr(args.rawr)) {
             res = VELO_EXIT_ERR_IO;
         }
         goto done;
