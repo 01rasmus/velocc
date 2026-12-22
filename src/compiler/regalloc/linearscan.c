@@ -13,7 +13,7 @@ typedef struct collect_ctx_t {
     uint64_t ins_count;
 } collect_ctx_t;
 
-void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t **used_regs, size_t used_regs_n, void *user) {
+void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t *const *used_regs, size_t used_regs_n, void *user) {
     collect_ctx_t *ctx = user;
 
     if(def_reg && !def_reg->def) {

@@ -6,7 +6,7 @@
 
 typedef struct velo_ir_ins_t velo_ir_ins_t;
 
-typedef void (*velo_ir_ins_on_reg_callback_t)(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t **used_regs, size_t used_regs_n, void *user);
+typedef void (*velo_ir_ins_on_reg_callback_t)(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t *const *used_regs, size_t used_regs_n, void *user);
 
 typedef enum velo_ir_ins_type_t {
     VELO_IR_INS_ALLOCI = 0,

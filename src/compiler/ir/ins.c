@@ -60,7 +60,7 @@ void velo_ir_ins_enumerate_registers(velo_ir_ins_t *ins, velo_ir_ins_on_reg_call
             break;
         }
         case VELO_IR_INS_SUBI: {
-            on_regs(ins, ins->subi.dst, NULL, 0, user);
+            on_regs(ins, ins->subi.dst, &ins->subi.lhs, 1, user);
             break;
         }
         case VELO_IR_INS_LOAD: {

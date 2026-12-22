@@ -24,7 +24,7 @@ static int _reg_cmpr(const void *a, const void *b) {
     return 0;
 }
 
-static void _accumulate(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t **used_regs, size_t used_regs_n, void *user) {
+static void _accumulate(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t *const *used_regs, size_t used_regs_n, void *user) {
     reg_accumulation_t *accum = user;
     if(def_reg) {
         velo_btree_ins(accum->defined_registers, &def_reg, _reg_cmpr);
