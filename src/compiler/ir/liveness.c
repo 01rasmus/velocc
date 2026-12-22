@@ -8,8 +8,8 @@
 #include "bb.h"
 
 typedef struct reg_accumulation_t {
-    velo_ir_reg_t **used_registers;
-    velo_ir_reg_t **defined_registers;
+    velo_ir_reg_t **used_registers;         //the registers a basic block uses, but doesnt define itself(they come from another block)
+    velo_ir_reg_t **defined_registers;      //the registers a basic block defines itself
 } reg_accumulation_t;
 
 static int _reg_cmpr(const void *a, const void *b) {
@@ -83,32 +83,29 @@ int32_t velo_ir_calculate_bb_register_uses_and_defs(velo_ir_bb_t *bb) {
 
 static void _propogate(velo_ir_bb_t *bb, velo_ir_reg_t *reg) {
 
+    //check if we reached the block that defined the register we are propogating.
+    //if we did, we stop.
     if(bsearch(&reg, bb->liveness.def_reg, bb->liveness.def_reg_n, sizeof(velo_ir_reg_t *), _reg_cmpr)) {
         return;
     }
 
-    //add live in
+    //otherwise that means that the register needs to be used as an input
+    //for this block, because its definition is further down the graph.
     if(velo_btree_find(bb->liveness.live_in, &reg, _reg_cmpr)) {
         return;
     }
     velo_btree_ins(bb->liveness.live_in, &reg, _reg_cmpr);
 
-    //add live out for the predecessors
+    //continue doing this for all the blocks that preceeds this block.
+    //we need to continue until we find the block where the register is defined in.
     for(velo_ir_bb_predecessor_t *pred = bb->pred_first; pred; pred = pred->next) {
         if(velo_btree_find(pred->src->liveness.live_out, &reg, _reg_cmpr)) {
             continue;
         }
         
-        velo_btree_ins(pred->src->liveness.live_out, &reg, _reg_cmpr);
-        _propogate(pred->src, reg);
+        velo_btree_ins(pred->src->liveness.live_out, &reg, _reg_cmpr); // <- here we add it as an out parameter
+        _propogate(pred->src, reg); // <- and here we continue searching recursively for the block that defined it
     }
-}
-
-int32_t velo_ir_calculate_bb_liveness(velo_ir_bb_t *bb) {
-    for(size_t i = 0; i < bb->liveness.used_reg_n; i++) {
-        _propogate(bb, bb->liveness.used_reg[i]);
-    }
-    return 1;
 }
 
 int32_t velo_ir_calculate_liveness(velo_ir_module_t *module) {
@@ -123,11 +120,11 @@ int32_t velo_ir_calculate_liveness(velo_ir_module_t *module) {
             }
         }
 
-        //now we propogate 
+        //for each block, we propogate its used registers down to 
+        //all of its predecessors.
         for(velo_ir_bb_t *bb = func->bb_first; bb; bb = bb->next) {
-            res = velo_ir_calculate_bb_liveness(bb);
-            if(!res) {
-                goto cleanup;
+            for(size_t i = 0; i < bb->liveness.used_reg_n; i++) {
+                _propogate(bb, bb->liveness.used_reg[i]);
             }
         }
     }
