@@ -31,8 +31,14 @@
 typedef struct velo_target_t velo_target_t;
 typedef struct velo_ir_func_t velo_ir_func_t;
 
+typedef enum velo_register_obligation_t {
+    VELO_REG_OBLIG_NONE = 0,
+    VELO_REG_OBLIG_CALLER,
+    VELO_REG_OBLIG_CALLEE,
+} velo_register_obligation_t;
+
 typedef struct velo_register_t {
-    int32_t needs_store;
+    velo_register_obligation_t obligation;
 
     //overlapping register names. if only one apply, the rest are null
     const char *int64;
@@ -55,8 +61,8 @@ typedef struct velo_target_emitter_callbacks_t {
     void (*movi)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, uint64_t value);
     void (*load)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src_addr);
     void (*store)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *src, const velo_ir_reg_t *dst_addr);
-    void (*push)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg);
-    void (*pop)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg);
+    void (*push)(FILE *f, const velo_target_t *target, const char *physical_reg);
+    void (*pop)(FILE *f, const velo_target_t *target, const char *physical_reg);
     void (*block_arg)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg, uint64_t arg_index);
     void (*label)(FILE *f, const char *fn_name, uint64_t label);
     void (*jump)(FILE *f, const velo_target_t *target, const char *fn_name, const velo_ir_bb_t *destination, velo_ir_reg_t **args, size_t argc);

@@ -95,14 +95,12 @@ static void _store(FILE *f, const velo_target_t *target, const velo_ir_reg_t *sr
     fprintf(f, "\n\tmov byte ptr [%s], %s", d, s);
 }
 
-static void _push_reg(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg) {
-    const char *r = velo_ir_reg_str(target, reg);
-    fprintf(f, "\n\tpush %s", r);
+static void _push_reg(FILE *f, const velo_target_t *target, const char *physical_reg) {
+    fprintf(f, "\n\tpush %s", physical_reg);
 }
 
-static void _pop_reg(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg) {
-    const char *r = velo_ir_reg_str(target, reg);
-    fprintf(f, "\n\tpop %s", r);
+static void _pop_reg(FILE *f, const velo_target_t *target, const char *physical_reg) {
+    fprintf(f, "\n\tpop %s", physical_reg);
 }
 
 static void _alloca_reg(FILE *f, const velo_target_t *target, const velo_ir_reg_t *ptr_dst, const velo_ir_reg_t *size) {
