@@ -13,7 +13,7 @@ typedef struct collect_ctx_t {
     uint64_t ins_count;
 } collect_ctx_t;
 
-void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t *const *used_regs, size_t used_regs_n, void *user) {
+static void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t *const *used_regs, size_t used_regs_n, void *user) {
     collect_ctx_t *ctx = user;
 
     if(def_reg && !def_reg->def) {
@@ -26,7 +26,7 @@ void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_reg_t *c
     }
 }
 
-velo_ir_reg_t **collect_registers(velo_ir_func_t *func) {
+static velo_ir_reg_t **_collect_registers(velo_ir_func_t *func) {
     collect_ctx_t ctx = {
         .regs = NULL,
         .ins_count = 1
@@ -87,7 +87,7 @@ cleanup:
 
 int32_t velo_regalloc_linearscan(velo_ir_func_t *func, const velo_target_t *target) {
     int32_t res = 1;
-    velo_ir_reg_t **collected_regs = collect_registers(func);
+    velo_ir_reg_t **collected_regs = _collect_registers(func);
     if(!collected_regs) {
         velo_log_err("unable to collect registers for function '%s'\n", func->name);
         res = 0;

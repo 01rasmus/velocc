@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdint.h>
 
-#define VELO_VERSION    "0.0.1"
+#define VELO_VERSION    "0.1.0"
 
 typedef struct velo_arg_option_t velo_arg_option_t;
 
