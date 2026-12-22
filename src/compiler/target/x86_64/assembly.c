@@ -95,12 +95,19 @@ static void _store(FILE *f, const velo_target_t *target, const velo_ir_reg_t *sr
     fprintf(f, "\n\tmov byte ptr [%s], %s", d, s);
 }
 
-static void _push_reg(FILE *f, const velo_target_t *target, const char *physical_reg) {
-    fprintf(f, "\n\tpush %s", physical_reg);
+static uint64_t _push_regs(FILE *f, const velo_target_t *target, const char **regs, size_t regc) {
+    uint64_t pushed = 0;
+    for(size_t i = 0; i < regc; i++) {
+        fprintf(f, "\n\tpush %s", regs[i]);
+        pushed += 8;
+    }
+    return pushed;
 }
 
-static void _pop_reg(FILE *f, const velo_target_t *target, const char *physical_reg) {
-    fprintf(f, "\n\tpop %s", physical_reg);
+static void _pop_regs(FILE *f, const velo_target_t *target, const char **regs, size_t regc) {
+    for(size_t i = 0; i < regc; i++) {
+        fprintf(f, "\n\tpop %s", regs[i]);
+    }
 }
 
 static void _alloca_reg(FILE *f, const velo_target_t *target, const velo_ir_reg_t *ptr_dst, const velo_ir_reg_t *size) {
@@ -188,8 +195,8 @@ const velo_target_emitter_callbacks_t velo_x86_64_assembly_emitter = {
     .store = _store,
     .block_arg = _block_arg,
     .label = _label,
-    .push = _push_reg,
-    .pop = _pop_reg,
+    .push_regs = _push_regs,
+    .pop_regs = _pop_regs,
     .jump = _jump,
     .branch = _branch,
     .call = _call,

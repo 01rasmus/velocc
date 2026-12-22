@@ -61,8 +61,8 @@ typedef struct velo_target_emitter_callbacks_t {
     void (*movi)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, uint64_t value);
     void (*load)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src_addr);
     void (*store)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *src, const velo_ir_reg_t *dst_addr);
-    void (*push)(FILE *f, const velo_target_t *target, const char *physical_reg);
-    void (*pop)(FILE *f, const velo_target_t *target, const char *physical_reg);
+    uint64_t (*push_regs)(FILE *f, const velo_target_t *target, const char **regs, size_t regc);
+    void (*pop_regs)(FILE *f, const velo_target_t *target, const char **regs, size_t regc);
     void (*block_arg)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg, uint64_t arg_index);
     void (*label)(FILE *f, const char *fn_name, uint64_t label);
     void (*jump)(FILE *f, const velo_target_t *target, const char *fn_name, const velo_ir_bb_t *destination, velo_ir_reg_t **args, size_t argc);

@@ -16,12 +16,13 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
 
     //push callee saved registers
     uint64_t callee_count = 0;
+    const char *callee_registers[256];
     for(size_t i = 0; i < target->register_count; i++) {
         if(target->registers[i].obligation == VELO_REG_OBLIG_CALLEE) {
-            cb->push(f, target, target->registers[i].int64);
-            callee_count++;
+            callee_registers[callee_count++] = target->registers[i].int64;
         }
     }
+    uint64_t callee_saved_size = cb->push_regs(f, target, callee_registers, callee_count);
 
     for(velo_ir_bb_t *bb = fn->bb_first; bb; bb = bb->next) {
 
@@ -72,21 +73,28 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                 }
                 case VELO_IR_INS_CALL: {
 
+                    uint64_t regc = 0;
+                    const char *regs[256];
+                    
                     //push caller saved registers on the stack
                     for(size_t i = 0; i < target->register_count; i++) {
                         if(target->registers[i].obligation == VELO_REG_OBLIG_CALLER) {
-                            cb->push(f, target, target->registers[i].int64);
+                            regs[regc++] = target->registers[i].int64;
                         }
                     }
-                    
+                    uint64_t saved_size = cb->push_regs(f, target, regs, regc);
+
+                    //make the call
                     cb->call(f, target, ins->call.symbol, ins->call.args, ins->call.argc);
 
                     //pop them back
+                    regc = 0;
                     for(int64_t i = (int64_t)target->register_count - 1; i >= 0; i--) {
                         if(target->registers[i].obligation == VELO_REG_OBLIG_CALLER) {
-                            cb->pop(f, target, target->registers[i].int64);
+                            regs[regc++] = target->registers[i].int64;
                         }
                     }
+                    cb->pop_regs(f, target, regs, regc);
                     break;
                 }
                 case VELO_IR_INS_JUMP: {
@@ -99,33 +107,43 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                 }
                 case VELO_IR_INS_RETURN: {
 
-                    //pop back callee saved registers
+                    //put back stack
                     velo_ir_reg_t sp = { .type = VELO_IR_TYPE_PTR, .phys_reg = target->register_stack_ptr };
                     velo_ir_reg_t fp = { .type = VELO_IR_TYPE_PTR, .phys_reg = target->register_frame_ptr };
-                    cb->subi(f, target, &sp, &fp, 8 * callee_count);
+                    cb->subi(f, target, &sp, &fp, callee_saved_size);
                     
+                    //accumulate and pop registers
+                    uint64_t regc = 0;
+                    const char *regs[256];
                     for(int64_t i = (int64_t)target->register_count - 1; i >= 0; i--) {
                         if(target->registers[i].obligation == VELO_REG_OBLIG_CALLEE) {
-                            cb->pop(f, target, target->registers[i].int64);
+                            regs[regc++] = target->registers[i].int64;
                         }
                     }
-                    
+                    cb->pop_regs(f, target, regs, regc);
+
+                    //return
                     cb->ret(f, target, ins->ret.value);
                     break;
                 }
                 case VELO_IR_INS_RETURNI: {
                     
-                    //pop back callee saved registers
+                    //put back stack
                     velo_ir_reg_t sp = { .type = VELO_IR_TYPE_PTR, .phys_reg = target->register_stack_ptr };
                     velo_ir_reg_t fp = { .type = VELO_IR_TYPE_PTR, .phys_reg = target->register_frame_ptr };
-                    cb->subi(f, target, &sp, &fp, 8 * callee_count);
-                    
+                    cb->subi(f, target, &sp, &fp, callee_saved_size);
+
+                    //accumulate and pop registers
+                    uint64_t regc = 0;
+                    const char *regs[256];
                     for(int64_t i = (int64_t)target->register_count - 1; i >= 0; i--) {
                         if(target->registers[i].obligation == VELO_REG_OBLIG_CALLEE) {
-                            cb->pop(f, target, target->registers[i].int64);
+                            regs[regc++] = target->registers[i].int64;
                         }
                     }
-                    
+                    cb->pop_regs(f, target, regs, regc);
+
+                    //return
                     cb->reti(f, target, fn, ins->reti.value);
                     break;
                 }

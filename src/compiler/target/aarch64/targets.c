@@ -1,4 +1,5 @@
 #include "compiler/target/target.h"
+#include "assembly.h"
 #include "targets.h"
 
 const velo_register_t velo_aarch64_registers[] = {
@@ -25,7 +26,7 @@ const velo_register_t velo_aarch64_registers[] = {
     { .obligation = VELO_REG_OBLIG_CALLER, .int64 = "x15", .int32 = "w15", .int16 = "w15", .int8 = "w15" },
     { .obligation = VELO_REG_OBLIG_CALLER, .int64 = "x16", .int32 = "w16", .int16 = "w16", .int8 = "w16" },
     { .obligation = VELO_REG_OBLIG_CALLER, .int64 = "x17", .int32 = "w17", .int16 = "w17", .int8 = "w17" },
-    { .obligation = VELO_REG_OBLIG_CALLER, .int64 = "x18", .int32 = "w18", .int16 = "w18", .int8 = "w18" },
+    { .obligation = VELO_REG_OBLIG_NONE, .int64 = "x18", .int32 = "w18", .int16 = "w18", .int8 = "w18" },
     { .obligation = VELO_REG_OBLIG_CALLEE, .int64 = "x19", .int32 = "w19", .int16 = "w19", .int8 = "w19" },
     { .obligation = VELO_REG_OBLIG_CALLEE, .int64 = "x20", .int32 = "w20", .int16 = "w20", .int8 = "w20" },
     { .obligation = VELO_REG_OBLIG_CALLEE, .int64 = "x21", .int32 = "w21", .int16 = "w21", .int8 = "w21" },
@@ -49,7 +50,7 @@ const velo_register_t velo_aarch64_registers[] = {
 
 const velo_target_t velo_aarch64_linux_gnu = {
     .triple_identifier = "aarch64-linux-gnu",
-    //.assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
+    .assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
     .symbol_prefix = "",
     .registers = velo_aarch64_registers,
     .register_count = sizeof(velo_aarch64_registers) / sizeof(*velo_aarch64_registers),
@@ -65,7 +66,7 @@ const velo_target_t velo_aarch64_linux_gnu = {
 
 const velo_target_t velo_aarch64_apple_darwin = {
     .triple_identifier = "aarch64-apple-darwin",
-    //.assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
+    .assembly_emit_callbacks = &velo_aarch64_assembly_emitter,
     .symbol_prefix = "_",
     .registers = velo_aarch64_registers,
     .register_count = sizeof(velo_aarch64_registers) / sizeof(*velo_aarch64_registers),
