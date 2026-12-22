@@ -92,12 +92,17 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
     timings->register_alloc += velo_time_now_ms() - start;
 
     //compile to assembly
-    //if(!velo_target_emit_assembly(stdout, module, target))  {
-    //    res = 0;
-    //    goto cleanup;
-    //}
+    start = velo_time_now_ms();
+    if(!velo_target_emit_assembly(stdout, module, target))  {
+        res = 0;
+        goto cleanup;
+    }
+    timings->target_emission += velo_time_now_ms() - start;
 
 cleanup:
     free(content);
+    if(!res) {
+        fprintf(stderr, VELO_BOLD "compilation terminated.\n" VELO_RESET);
+    }
     return res;
 }

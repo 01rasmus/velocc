@@ -1,6 +1,8 @@
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
+#include "compiler/ir/ins.h"
+#include "compiler/ir/module.h"
 
 //figure out host architecture
 #ifdef __x86_64__
@@ -26,8 +28,8 @@
 #define VELO_HOST_TRIPLE    VELO_HOST_ARCH "-" VELO_HOST_OS "-" VELO_HOST_ENV
 #define VELO_TRIPLE_COUNT   3
 
-typedef struct velo_ir_t velo_ir_t;
 typedef struct velo_target_t velo_target_t;
+typedef struct velo_ir_func_t velo_ir_func_t;
 
 typedef struct velo_register_t {
     int32_t needs_store;
@@ -41,35 +43,36 @@ typedef struct velo_register_t {
     const char *f64;
 } velo_register_t;
 
-//typedef struct velo_target_emitter_callbacks_t {
-//    void (*file_header)(FILE *f, const velo_target_t *target, const velo_ir_t *ir);
-//    void (*file_footer)(FILE *f, const velo_target_t *target, const velo_ir_t *ir);
-//    void (*fn_header)(FILE *f, const velo_target_t *target, const velo_ir_func_t *func);
-//    void (*add_reg)(FILE *f, const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t dst, velo_phys_reg_t src, velo_phys_reg_t rhs);
-//    void (*add_imm)(FILE *f, const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t dst, velo_phys_reg_t src, uint64_t rhs);
-//    void (*sub_reg)(FILE *f, const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t dst, velo_phys_reg_t src, velo_phys_reg_t rhs);
-//    void (*sub_imm)(FILE *f, const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t dst, velo_phys_reg_t src, uint64_t rhs);
-//    void (*mov_reg)(FILE *f, const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t dst, velo_phys_reg_t src);
-//    void (*mov_imm)(FILE *f, const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t dst, uint64_t value);
-//    void (*load)(FILE *f, const velo_target_t *target, velo_ir_type_t dst_type, velo_phys_reg_t dst, velo_phys_reg_t src_addr);
-//    void (*store)(FILE *f, const velo_target_t *target, velo_ir_type_t src_type, velo_phys_reg_t src, velo_phys_reg_t dst_addr);
-//    void (*push_reg)(FILE *f, const velo_target_t *target, velo_ir_type_t reg_type, velo_phys_reg_t reg);
-//    void (*pop_reg)(FILE *f, const velo_target_t *target, velo_ir_type_t reg_type, velo_phys_reg_t reg);
-//    void (*label)(FILE *f, const char *fn_name, velo_ir_label_t label);
-//    void (*jump)(FILE *f, const char *fn_name, velo_ir_label_t label);
-//    void (*jump_if_reg)(FILE *f, const velo_target_t *target, const char *fn_name, velo_ir_label_t label, velo_ir_ins_jump_type_t jump_type, velo_ir_type_t cnd_type, velo_phys_reg_t cnd);
-//    void (*jump_if_imm)(FILE *f, const char *fn_name, velo_ir_label_t label, velo_ir_ins_jump_type_t jump_type, uint64_t cnd);
-//    void (*call)(FILE *f, const velo_target_t *target, const char *symbol);
-//    void (*ret)(FILE *f, const velo_target_t *target);
-//    void (*alloca_reg)(FILE *f, const velo_target_t *target, velo_ir_type_t size_type, velo_phys_reg_t ptr_dst, velo_phys_reg_t size);
-//    void (*alloca_imm)(FILE *f, const velo_target_t *target, velo_phys_reg_t ptr_dst, uint64_t size);
-//} velo_target_emitter_callbacks_t;
+typedef struct velo_target_emitter_callbacks_t {
+    void (*file_header)(FILE *f, const velo_target_t *target, const velo_ir_module_t *module);
+    void (*file_footer)(FILE *f, const velo_target_t *target, const velo_ir_module_t *module);
+    void (*fn_header)(FILE *f, const velo_target_t *target, const velo_ir_func_t *func);
+    void (*add)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src, const velo_ir_reg_t *rhs);
+    void (*addi)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src, uint64_t rhs);
+    void (*sub)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src, const velo_ir_reg_t *rhs);
+    void (*subi)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src, uint64_t rhs);
+    void (*mov)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src);
+    void (*movi)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, uint64_t value);
+    void (*load)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *dst, const velo_ir_reg_t *src_addr);
+    void (*store)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *src, const velo_ir_reg_t *dst_addr);
+    void (*push)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg);
+    void (*pop)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg);
+    void (*block_arg)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *reg, uint64_t arg_index);
+    void (*label)(FILE *f, const char *fn_name, uint64_t label);
+    void (*jump)(FILE *f, const velo_target_t *target, const char *fn_name, const velo_ir_bb_t *destination, velo_ir_reg_t **args, size_t argc);
+    void (*branch)(FILE *f, const velo_target_t *target, const char *fn_name, const velo_ir_bb_t *dst_if_true, const velo_ir_bb_t *dst_if_false, velo_ir_condition_t jump_type, const velo_ir_reg_t *cnd, velo_ir_reg_t **args_if_true, size_t argc_if_true, velo_ir_reg_t **args_if_false, size_t argc_if_false);
+    void (*call)(FILE *f, const velo_target_t *target, const char *symbol, velo_ir_reg_t **args, size_t argc);
+    void (*ret)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *value);
+    void (*reti)(FILE *f, const velo_target_t *target, const velo_ir_func_t *func, uint64_t size);
+    void (*alloc)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *ptr_dst, const velo_ir_reg_t *size);
+    void (*alloci)(FILE *f, const velo_target_t *target, const velo_ir_reg_t *ptr_dst, uint64_t size);
+} velo_target_emitter_callbacks_t;
 
 typedef struct velo_target_t {
     const char *triple_identifier;
 
     //emitters
-    //const velo_target_emitter_callbacks_t *assembly_emit_callbacks;
+    const velo_target_emitter_callbacks_t *assembly_emit_callbacks;
 
     //conventions
     const char *symbol_prefix;
@@ -89,7 +92,9 @@ typedef struct velo_target_t {
 
 const velo_target_t *velo_target_find(const char *triple_identifier);
 const velo_target_t *velo_target_host();
-int32_t velo_target_emit_assembly(FILE *f, velo_ir_t *ir, const velo_target_t *target);
-//const char *velo_phys_reg_str(const velo_target_t *target, velo_ir_type_t type, velo_phys_reg_t reg);
+int32_t velo_target_emit_assembly(FILE *f, velo_ir_module_t *module, const velo_target_t *target);
+const char *velo_ir_reg_str(const velo_target_t *target, const velo_ir_reg_t *reg);
+const char *velo_phys_reg_str(const velo_target_t *target, velo_ir_type_t type, uint64_t index);
+int velo_ir_reg_cmpr(const velo_target_t *target, const velo_ir_reg_t *a, const velo_ir_reg_t *b);
 
 extern const velo_target_t *velo_triplets[VELO_TRIPLE_COUNT];
