@@ -1,5 +1,10 @@
 #include <stdlib.h>
+#include "compiler/regalloc/linearscan.h"
 #include "compiler/target/llvm.h"
+#include "compiler/ir/liveness.h"
+#include "compiler/ir/module.h"
+#include "compiler/ir/func.h"
+#include "compiler/ir/bb.h"
 #include "frontends/bf/bf.h"
 #include "frontends/c/c.h"
 #include "target/target.h"
@@ -67,6 +72,24 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
         timings->target_emission += velo_time_now_ms() - start;
         goto cleanup;
     }
+
+    //calculate liveness for the ir
+    start = velo_time_now_ms();
+    res = velo_ir_calculate_liveness(module);
+    if(!res) {
+        goto cleanup;
+    }
+    timings->ir_liveness += velo_time_now_ms() - start;
+    
+    //allocate registers
+    start = velo_time_now_ms();
+    for(velo_ir_func_t *func = module->fn_first; func; func = func->next) {
+        res = velo_regalloc_linearscan(func, target);
+        if(!res) {
+            goto cleanup;
+        }
+    }
+    timings->register_alloc += velo_time_now_ms() - start;
 
     //compile to assembly
     //if(!velo_target_emit_assembly(stdout, module, target))  {

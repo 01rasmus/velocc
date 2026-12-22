@@ -93,6 +93,8 @@ int main(int argc, char **argv) {
         velo_log_debug("  file load\t\t%f ms\n", timings.file_load);
         velo_log_debug("  tokenization\t\t%f ms\n", timings.tokenization);
         velo_log_debug("  ir construction\t%f ms\n", timings.ir_construction);
+        velo_log_debug("  ir liveness\t\t%f ms\n", timings.ir_liveness);
+        velo_log_debug("  register alloc\t\t%f ms\n", timings.register_alloc);
         velo_log_debug("  target emission\t%f ms\n", timings.target_emission);
         velo_log_debug("  -----------------------------------\n");
         velo_log_debug("  total\t\t\t%f ms\n", velo_timings_total(timings));

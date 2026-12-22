@@ -27,7 +27,7 @@ const char *llvm_type(velo_ir_type_t type) {
     return "unk";
 }
 
-static void emit_arguments(FILE *f, const velo_ir_reg_t **args, size_t argc) {
+static void emit_arguments(FILE *f, velo_ir_reg_t **args, size_t argc) {
     for(size_t i = 0; i < argc; i++) {
         if(i) {
             fprintf(f, ", ");

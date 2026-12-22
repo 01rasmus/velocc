@@ -18,7 +18,7 @@ velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func) {
     return bb;
 }
 
-int32_t velo_ir_bb_add_predecessor_edge(velo_ir_bb_t *dst, const velo_ir_bb_t *src, const velo_ir_reg_t **termination_args) {
+int32_t velo_ir_bb_add_predecessor_edge(velo_ir_bb_t *dst, velo_ir_bb_t *src, velo_ir_reg_t **termination_args) {
     velo_ir_bb_predecessor_t *pred = velo_aa_calloc(src->func->module->allocator, 1, sizeof(velo_ir_bb_predecessor_t));
     if(!pred) {
         return 0;
@@ -37,12 +37,12 @@ uint64_t velo_ir_bb_id(const velo_ir_bb_t *bb) {
   * VELO_IR_BB_STATE_START function
   */
 
-const velo_ir_reg_t *velo_ir_bb_emit_alloci(velo_ir_bb_t *bb, uint64_t size) {
+velo_ir_reg_t *velo_ir_bb_emit_alloci(velo_ir_bb_t *bb, uint64_t size) {
     if(bb->state != VELO_IR_BB_STATE_START) {
         return NULL;
     }
     
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, VELO_IR_TYPE_PTR);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, VELO_IR_TYPE_PTR);
     if(!reg) {
         return NULL;
     }
@@ -59,12 +59,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_alloci(velo_ir_bb_t *bb, uint64_t size) {
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_arg(velo_ir_bb_t *bb, velo_ir_type_t arg_type) {
+velo_ir_reg_t *velo_ir_bb_emit_arg(velo_ir_bb_t *bb, velo_ir_type_t arg_type) {
     if(bb->state != VELO_IR_BB_STATE_START) {
         return NULL;
     }
 
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, arg_type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, arg_type);
     if(!reg) {
         return NULL;
     }
@@ -84,12 +84,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_arg(velo_ir_bb_t *bb, velo_ir_type_t arg_ty
   * VELO_IR_BB_STATE_MIDDLE functions
   */
 
-const velo_ir_reg_t *velo_ir_bb_emit_mov(velo_ir_bb_t *bb, const velo_ir_reg_t *value) {
+velo_ir_reg_t *velo_ir_bb_emit_mov(velo_ir_bb_t *bb, velo_ir_reg_t *value) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, value->type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, value->type);
     if(!reg) {
         return NULL;
     }
@@ -105,12 +105,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_mov(velo_ir_bb_t *bb, const velo_ir_reg_t *
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_movi(velo_ir_bb_t *bb, velo_ir_type_t type, const uint64_t value) {
+velo_ir_reg_t *velo_ir_bb_emit_movi(velo_ir_bb_t *bb, velo_ir_type_t type, const uint64_t value) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, type);
     if(!reg) {
         return NULL;
     }
@@ -126,12 +126,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_movi(velo_ir_bb_t *bb, velo_ir_type_t type,
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_add(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const velo_ir_reg_t *rhs) {
+velo_ir_reg_t *velo_ir_bb_emit_add(velo_ir_bb_t *bb, velo_ir_reg_t *lhs, velo_ir_reg_t *rhs) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
     if(!reg) {
         return NULL;
     }
@@ -148,12 +148,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_add(velo_ir_bb_t *bb, const velo_ir_reg_t *
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_addi(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const uint64_t rhs) {
+velo_ir_reg_t *velo_ir_bb_emit_addi(velo_ir_bb_t *bb, velo_ir_reg_t *lhs, const uint64_t rhs) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
     if(!reg) {
         return NULL;
     }
@@ -170,12 +170,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_addi(velo_ir_bb_t *bb, const velo_ir_reg_t 
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_sub(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const velo_ir_reg_t *rhs) {
+velo_ir_reg_t *velo_ir_bb_emit_sub(velo_ir_bb_t *bb, velo_ir_reg_t *lhs, velo_ir_reg_t *rhs) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
     if(!reg) {
         return NULL;
     }
@@ -192,12 +192,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_sub(velo_ir_bb_t *bb, const velo_ir_reg_t *
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_subi(velo_ir_bb_t *bb, const velo_ir_reg_t *lhs, const uint64_t rhs) {
+velo_ir_reg_t *velo_ir_bb_emit_subi(velo_ir_bb_t *bb, velo_ir_reg_t *lhs, const uint64_t rhs) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, lhs->type);
     if(!reg) {
         return NULL;
     }
@@ -214,12 +214,12 @@ const velo_ir_reg_t *velo_ir_bb_emit_subi(velo_ir_bb_t *bb, const velo_ir_reg_t 
     return reg;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_load(velo_ir_bb_t *bb, velo_ir_type_t dst_type, const velo_ir_reg_t *src_address) {
+velo_ir_reg_t *velo_ir_bb_emit_load(velo_ir_bb_t *bb, velo_ir_type_t dst_type, velo_ir_reg_t *src_address) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, dst_type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, dst_type);
     if(!reg) {
         return NULL;
     }
@@ -235,7 +235,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_load(velo_ir_bb_t *bb, velo_ir_type_t dst_t
     return reg;
 }
 
-int32_t velo_ir_bb_emit_store(velo_ir_bb_t *bb, const velo_ir_reg_t *dst_address, const velo_ir_reg_t *value) {
+int32_t velo_ir_bb_emit_store(velo_ir_bb_t *bb, velo_ir_reg_t *dst_address, velo_ir_reg_t *value) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return 0;
     }
@@ -252,12 +252,12 @@ int32_t velo_ir_bb_emit_store(velo_ir_bb_t *bb, const velo_ir_reg_t *dst_address
     return 1;
 }
 
-const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_type, const char *symbol, const velo_ir_reg_t **args, size_t argc) {
+velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_type, const char *symbol, velo_ir_reg_t **args, size_t argc) {
     if(bb->state != VELO_IR_BB_STATE_START && bb->state != VELO_IR_BB_STATE_MIDDLE) {
         return NULL;
     }
     bb->state = VELO_IR_BB_STATE_MIDDLE;
-    const velo_ir_reg_t *reg = velo_ir_reg_new(bb, ret_type);
+    velo_ir_reg_t *reg = velo_ir_reg_new(bb, ret_type);
     if(!reg) {
         return NULL;
     }
@@ -282,7 +282,7 @@ const velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_t
   * VELO_IR_BB_STATE_LOCKED functions
   */
 
-int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, velo_ir_bb_t *destination_block, const velo_ir_reg_t **args, size_t argc) {
+int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, velo_ir_bb_t *destination_block, velo_ir_reg_t **args, size_t argc) {
     if(bb->state == VELO_IR_BB_STATE_LOCKED) {
         return 0;
     }
@@ -307,7 +307,7 @@ int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, velo_ir_bb_t *destination_block, 
     return 1;
 }
 
-int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, const velo_ir_reg_t *condition, velo_ir_bb_t *dst_if_true, velo_ir_bb_t *dst_if_false, const velo_ir_reg_t **if_true_args, size_t if_true_argc, const velo_ir_reg_t **if_false_args, size_t if_false_argc) {
+int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, velo_ir_reg_t *condition, velo_ir_bb_t *dst_if_true, velo_ir_bb_t *dst_if_false, velo_ir_reg_t **if_true_args, size_t if_true_argc, velo_ir_reg_t **if_false_args, size_t if_false_argc) {
     if(bb->state == VELO_IR_BB_STATE_LOCKED) {
         return 0;
     }
@@ -339,7 +339,7 @@ int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, c
     return 1;
 }
 
-int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb, const velo_ir_reg_t *value) {
+int32_t velo_ir_bb_emit_return(velo_ir_bb_t *bb, velo_ir_reg_t *value) {
     if(bb->state == VELO_IR_BB_STATE_LOCKED) {
         return 0;
     }

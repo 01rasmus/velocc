@@ -55,14 +55,16 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
     //create root block
     velo_ir_bb_t *current_bb = velo_ir_bb_new(func);
     ASSERT_BB(current_bb);
-    const velo_ir_reg_t *tape_reg = velo_ir_bb_emit_alloci(current_bb, tape_len);
+    velo_ir_reg_t *tape_reg = velo_ir_bb_emit_alloci(current_bb, tape_len);
     ASSERT_REG(tape_reg);
-
-    const velo_ir_reg_t *val = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_I32, 0);
-    const velo_ir_reg_t *len = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_U64, tape_len);
+    velo_ir_reg_t *ret_value = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_I32, 0);
+    ASSERT_REG(ret_value);
+    
+    velo_ir_reg_t *val = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_I32, 0);
+    velo_ir_reg_t *len = velo_ir_bb_emit_movi(current_bb, VELO_IR_TYPE_U64, tape_len);
     ASSERT_REG(val);
     ASSERT_REG(len);
-    tape_reg = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_PTR, "memset", (const velo_ir_reg_t *[]){ tape_reg, val, len }, 3);
+    tape_reg = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_PTR, "memset", (velo_ir_reg_t *[]){ tape_reg, val, len }, 3);
     ASSERT_REG(tape_reg);
     
     for(size_t i = 0; i < velo_arr_len(tokens); i++) {
@@ -80,30 +82,30 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
                 break;
             }
             case VELO_BF_TOK_PLUS: {
-                const velo_ir_reg_t *load = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
+                velo_ir_reg_t *load = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
                 ASSERT_REG(load);
-                const velo_ir_reg_t *add = velo_ir_bb_emit_addi(current_bb, load, 1);
+                velo_ir_reg_t *add = velo_ir_bb_emit_addi(current_bb, load, 1);
                 ASSERT_REG(add);
                 ASSERT_INS_RES(velo_ir_bb_emit_store(current_bb, tape_reg, add));
                 break;
             }
             case VELO_BF_TOK_MINUS: {
-                const velo_ir_reg_t *load = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
+                velo_ir_reg_t *load = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
                 ASSERT_REG(load);
-                const velo_ir_reg_t *sub = velo_ir_bb_emit_subi(current_bb, load, 1);
+                velo_ir_reg_t *sub = velo_ir_bb_emit_subi(current_bb, load, 1);
                 ASSERT_REG(sub);
                 ASSERT_INS_RES(velo_ir_bb_emit_store(current_bb, tape_reg, sub));
                 break;
             }
             case VELO_BF_TOK_DOT: {
-                const velo_ir_reg_t *val = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
+                velo_ir_reg_t *val = velo_ir_bb_emit_load(current_bb, VELO_IR_TYPE_U8, tape_reg);
                 ASSERT_REG(val);
-                const velo_ir_reg_t *ret = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_VOID, "putchar", &val, 1);
+                velo_ir_reg_t *ret = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_VOID, "putchar", &val, 1);
                 ASSERT_REG(ret);
                 break;
             }
             case VELO_BF_TOK_COMMA: {
-                const velo_ir_reg_t *ret = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_U8, "getchar", NULL, 0);
+                velo_ir_reg_t *ret = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_U8, "getchar", NULL, 0);
                 ASSERT_REG(ret);
                 ASSERT_INS_RES(velo_ir_bb_emit_store(current_bb, tape_reg, ret));
                 break;
@@ -121,9 +123,9 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
                 ASSERT_INS_RES(velo_ir_bb_emit_jump(current_bb, start, &tape_reg, 1));
 
                 //start block
-                const velo_ir_reg_t *tptr = velo_ir_bb_emit_arg(start, VELO_IR_TYPE_PTR);
+                velo_ir_reg_t *tptr = velo_ir_bb_emit_arg(start, VELO_IR_TYPE_PTR);
                 ASSERT_REG(tptr);
-                const velo_ir_reg_t *cnd = velo_ir_bb_emit_load(start, VELO_IR_TYPE_U8, tptr);
+                velo_ir_reg_t *cnd = velo_ir_bb_emit_load(start, VELO_IR_TYPE_U8, tptr);
                 ASSERT_REG(cnd);
                 ASSERT_INS_RES(velo_ir_bb_emit_branch(start, VELO_IR_CND_IS_ZERO, cnd, end, body, &tptr, 1, &tptr, 1));
 
@@ -152,8 +154,7 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
             }
             case VELO_BF_TOK_EOF:
             default: {
-                ASSERT(return_type == VELO_IR_TYPE_I32);
-                ASSERT_INS_RES(velo_ir_bb_emit_returni(current_bb, 0));
+                ASSERT_INS_RES(velo_ir_bb_emit_return(current_bb, ret_value));
                 break;
             }
         }

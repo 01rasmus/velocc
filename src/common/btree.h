@@ -31,7 +31,7 @@ typedef union velo_btree_t {
     ((BTREE) ? bsearch((KEY), (BTREE), velo_btree_len(BTREE), sizeof(*(KEY)), (CMPR)) : NULL)
 
 #define velo_btree_ins(BTREE, ITEM, CMPR) \
-    ((BTREE) = _velo_btree_insert_impl((BTREE), (ITEM), sizeof(*(ITEM)), (CMPR)))
+    ((BTREE) = _velo_btree_insert_impl((BTREE), (void *)(ITEM), sizeof(*(ITEM)), (CMPR)))
 
 #define velo_btree_del(BTREE, KEY, CMPR) \
     _velo_btree_delete_impl((BTREE), (KEY), sizeof(*(KEY)), (CMPR))

@@ -37,7 +37,7 @@ velo_ir_reg_t *velo_ir_module_alloc_reg(velo_ir_module_t *module) {
     if(!reg) {
         return NULL;
     }
-    reg->index = module->reg_counter++;
+    reg->id = module->reg_counter++;
     velo_list_append(module->reg_first, module->reg_last, reg);
     return reg;
 }

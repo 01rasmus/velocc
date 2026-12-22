@@ -27,5 +27,5 @@ double velo_time_now_ms() {
 }
 
 double velo_timings_total(velo_timings_t timings) {
-    return timings.file_load + timings.tokenization + timings.ir_construction + timings.target_emission;
+    return timings.file_load + timings.tokenization + timings.ir_construction + timings.target_emission + timings.ir_liveness + timings.register_alloc;
 }
