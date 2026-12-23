@@ -29,7 +29,7 @@ typedef struct velo_args_t {
     int32_t emit_assembly;
 
     //diagnostics
-    int32_t measure_timings;
+    int32_t print_measurements;
     int32_t host_target;
 } velo_args_t;
 

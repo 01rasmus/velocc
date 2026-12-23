@@ -1,9 +1,9 @@
 #include "compiler/target/target.h"
 #include "compiler/compiler.h"
+#include "common/measure.h"
 #include "common/arr.h"
 #include "common/log.h"
 #include "common/res.h"
-#include "common/time.h"
 #include "cli/args.h"
 #include "cli/rawr.h"
 
@@ -12,7 +12,7 @@ int main(int argc, char **argv) {
     //setup
     velo_exit_code_t res = VELO_EXIT_OK;
     velo_args_t args = velo_args_init();
-    velo_timings_t timings = {0};
+    velo_measurements_t measurements = {0};
 
     //parse arguments
     if(!velo_args_parse(&args, argc, argv)) {
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
 
     //compile each file
     for(size_t i = 0; i < velo_arr_len(args.files); i++) {
-        if(!velo_compile(args.files[i], target, &args, &timings)) {
+        if(!velo_compile(args.files[i], target, &args, &measurements)) {
             res = VELO_EXIT_ERR_COMPILE;
         }
     }
@@ -88,16 +88,8 @@ int main(int argc, char **argv) {
         goto done;
     }
 
-    if(args.measure_timings) {
-        velo_log_debug("timings:\n");
-        velo_log_debug("  file load\t\t%f ms\n", timings.file_load);
-        velo_log_debug("  tokenization\t\t%f ms\n", timings.tokenization);
-        velo_log_debug("  ir construction\t%f ms\n", timings.ir_construction);
-        velo_log_debug("  ir liveness\t\t%f ms\n", timings.ir_liveness);
-        velo_log_debug("  register alloc\t\t%f ms\n", timings.register_alloc);
-        velo_log_debug("  target emission\t%f ms\n", timings.target_emission);
-        velo_log_debug("  -----------------------------------\n");
-        velo_log_debug("  total\t\t\t%f ms\n", velo_timings_total(timings));
+    if(args.print_measurements) {
+        velo_measurements_print(&measurements);
     }
 
     //cleanup and return

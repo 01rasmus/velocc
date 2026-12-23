@@ -27,7 +27,7 @@ velo_arg_option_t *velo_arg_options_init(velo_args_t *out_args, size_t *out_opti
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_TARGET, "--host-target", "print the triple of the host system.", out_args->host_target),
 
         /* diagnostic options */
-        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--timings", "print timing information at the end of the compilation.", out_args->measure_timings),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--print-measurements", "print time measurement information at the end of the compilation.", out_args->print_measurements),
     };
     velo_arg_option_t *options_copy = malloc(sizeof(options));
     if(!options_copy) {
