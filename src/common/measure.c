@@ -30,7 +30,8 @@ const char *_measurement_name(velo_measurement_t measurement) {
         case VELO_MEASUREMENT_IR_CONSTRUCTION: return "ir construction";
         case VELO_MEASUREMENT_IR_LIVENESS: return "ir liveness";
         case VELO_MEASUREMENT_REGISTER_ALLOC: return "register alloc";
-        case VELO_MEASUREMENT_TARGET_EMISSION: return "target mission";
+        case VELO_MEASUREMENT_ASSEMBLY_EMISSION: return "assembly emission";
+        case VELO_MEASUREMENT_LLVM_IR_EMISSION: return "llvm ir emission";
 
         case VELO_MEASUREMENT_COUNT:
         default:
@@ -47,6 +48,7 @@ static void _fill(size_t start, size_t end) {
 
 void velo_measure_start(velo_measurements_t *measurements, velo_measurement_t measurement) {
     measurements->measure_start_points[measurement] = _velo_time_now();
+    measurements->measurements_used[measurement] = 1;
 }
 
 void velo_measure_stop(velo_measurements_t *measurements, velo_measurement_t measurement) {
@@ -58,6 +60,10 @@ void velo_measurements_print(velo_measurements_t *measurements) {
     velo_log_debug("measurements:");
     double total = 0.0;
     for(size_t i = 0; i < VELO_MEASUREMENT_COUNT; i++) {
+        if(!measurements->measurements_used[i]) {
+            continue;
+        }
+        
         const char *tree_seq = i == (VELO_MEASUREMENT_COUNT - 1) ? "└─" : "├─";
         _fill(fprintf(stderr, "\n\t%s%s", tree_seq, _measurement_name(i)), 34);
         fprintf(stderr, "%f ms", measurements->measurement_totals[i]);

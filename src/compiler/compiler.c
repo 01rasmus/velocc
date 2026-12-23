@@ -67,9 +67,9 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
 
     //compile to llvm ir and exit
     if(args->emit_llvm_ir) {
-        velo_measure_start(measurements, VELO_MEASUREMENT_TARGET_EMISSION);
+        velo_measure_start(measurements, VELO_MEASUREMENT_LLVM_IR_EMISSION);
         res = velo_target_emit_llvm_ir(stdout, module, target);
-        velo_measure_stop(measurements, VELO_MEASUREMENT_TARGET_EMISSION);
+        velo_measure_stop(measurements, VELO_MEASUREMENT_LLVM_IR_EMISSION);
         goto cleanup;
     }
 
@@ -92,12 +92,12 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
     velo_measure_stop(measurements, VELO_MEASUREMENT_REGISTER_ALLOC);
 
     //compile to assembly
-    velo_measure_start(measurements, VELO_MEASUREMENT_TARGET_EMISSION);
+    velo_measure_start(measurements, VELO_MEASUREMENT_ASSEMBLY_EMISSION);
     if(!velo_target_emit_assembly(stdout, module, target))  {
         res = 0;
         goto cleanup;
     }
-    velo_measure_stop(measurements, VELO_MEASUREMENT_TARGET_EMISSION);
+    velo_measure_stop(measurements, VELO_MEASUREMENT_ASSEMBLY_EMISSION);
 
 cleanup:
     free(content);
