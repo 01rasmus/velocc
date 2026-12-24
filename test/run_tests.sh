@@ -39,7 +39,12 @@ bf_test() {
         increment_passed
     else
         print_red " failed\n"
-        printf '%s\n' "$output"
+
+        # only print the output if it had content
+        if [ "${#output}" -ne 0 ]; then
+            printf '%s\n' "$output"
+        fi
+        
         increment_failed
     fi
 }
