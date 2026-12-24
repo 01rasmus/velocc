@@ -1,0 +1,6 @@
+# ignore all files by default
+* linguist-detectable=false
+
+# only count files inside the src folder
+src/**/*.h linguist-detectable=true
+src/**/*.c linguist-detectable=true
