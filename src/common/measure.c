@@ -57,6 +57,17 @@ void velo_measure_stop(velo_measurements_t *measurements, velo_measurement_t mea
 }
 
 void velo_measurements_print(velo_measurements_t *measurements) {
+
+    //first find the last measurement index
+    size_t last = 0;
+    for(size_t i = 0; i < VELO_MEASUREMENT_COUNT; i++) {
+        if(!measurements->measurements_used[i]) {
+            continue;
+        }
+        last = i;
+    }
+
+    //print measurements
     velo_log_debug("measurements:");
     double total = 0.0;
     for(size_t i = 0; i < VELO_MEASUREMENT_COUNT; i++) {
@@ -64,7 +75,7 @@ void velo_measurements_print(velo_measurements_t *measurements) {
             continue;
         }
         
-        const char *tree_seq = i == (VELO_MEASUREMENT_COUNT - 1) ? "└─" : "├─";
+        const char *tree_seq = i == last ? "└─" : "├─";
         _fill(fprintf(stderr, "\n\t%s%s", tree_seq, _measurement_name(i)), 34);
         fprintf(stderr, "%f ms", measurements->measurement_totals[i]);
         
