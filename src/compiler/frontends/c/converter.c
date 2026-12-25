@@ -1,3 +1,5 @@
+#include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
@@ -9,15 +11,138 @@
 
 _Static_assert(sizeof(uintmax_t) >= 8, "the host system has to support at least 64-bit integers");
 
-static inline int32_t convert_integer(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
-    velo_log_token_err(in, "integer conversions aren't supported yet");
-    *out = *in;
-    out->type = VELO_C_TOK_INTEGER_CONSTANT;
-    out->value.u = 0;
+static inline int32_t isoctaldigit(uint32_t value) {
+    const char *seq = "01234567";
+    for(size_t i = 0; i < 8; i++) {
+        if((uint32_t)seq[i] == value) {
+            return 1;
+        }
+    }
     return 0;
 }
 
-static inline int32_t convert_float(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
+static inline int32_t _parse_integer_suffix(const char *end, int32_t *out_u, int32_t *out_l, int32_t *out_ll) {
+    while(*end) {
+
+        //check for long long
+        if((end[0] == 'L' && end[1] == 'L') || (end[0] == 'l' && end[1] == 'l')) {
+            (*out_ll)++;
+            end += 2;
+            continue;
+        }
+
+        //check for long
+        if(end[0] == 'L' || end[0] == 'l') {
+            (*out_l)++;
+            end++;
+            continue;
+        }
+
+        //check for unsigned
+        if(end[0] == 'U' || end[0] == 'u') {
+            (*out_u)++;
+            end++;
+            continue;
+        }
+
+        return 0;
+    }
+    
+    return 1;
+}
+
+static inline int32_t _integer_tail_is_numerical(uint8_t base, const char *tail) {
+    int32_t is_num = 1;
+    for(size_t i = 0; i < strlen(tail); i++) {
+        if(base == 16 && !isxdigit((uint8_t)tail[i])) {
+            is_num = 0;
+            break;
+        } else if(!isdigit((uint8_t)tail[i])) {
+            is_num = 0;
+            break;
+        }
+    }
+    return is_num;
+}
+
+static inline int32_t _convert_integer(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
+    *out = *in;
+
+    //figure out the base
+    uint8_t base = 10;
+    const char *base_str = "unknown";
+    if((str[0] == '0' && str[1] == 'x') || (str[0] == '0' && str[1] == 'X')) {
+        base = 16;
+        base_str = "hexadecimal";
+    } else if(str[0] == '0') {
+        base = 8;
+        base_str = "octal";
+    } else if(isdigit((uint8_t)str[0]) && str[0] != '0') {
+        base = 10;
+        base_str = "decimal";
+    } else {
+        velo_log_token_err(in, "integer constant with unknown base '%s'", str);
+        return 0;
+    }
+    
+    errno = 0;
+    char *end = NULL;
+    int32_t oor = 0;
+    uintmax_t value = strtoumax(str, &end, (int)base);
+    if(!end) {
+        velo_log_token_err(in, "invalid integer constant '%s'", str);
+        return 0;
+    }
+    if(errno == ERANGE) {
+        oor = 1;
+    }
+
+    //check the suffixes
+    int32_t is_unsigned = 0;
+    int32_t is_long = 0;
+    int32_t is_long_long = 0;
+    if(*end != '\0') {
+        if(!_parse_integer_suffix(end, &is_unsigned, &is_long, &is_long_long)) {   
+            if(_integer_tail_is_numerical(base, end)) {
+                velo_log_token_err(in, "integer constant '%s' is an invalid %s integer", str, base_str);
+            } else {
+                velo_log_token_err(in, "integer constant '%s' contains invalid suffix characters '%s'", str, end);
+            }
+        }
+    }
+
+    //validate suffixes
+    if(is_long && is_long_long) {
+        velo_log_token_err(in, "integer constant '%s' can not be both 'long' and 'long long'", str);
+        return 0;
+    }
+    if(is_unsigned > 1 || is_long > 1 || is_long_long > 1) {
+        velo_log_token_err(in, "integer constant '%s' can only have one of any suffix", str);
+        return 0;
+    }
+
+    out->type = VELO_C_TOK_INTEGER_CONSTANT;
+    out->constant.u = (uint64_t)value;
+    out->int_base = base;
+    out->int_const_flags = 0;
+    if(is_unsigned) {
+        out->int_const_flags |= VELO_C_TOK_INT_SUF_U;
+    }
+    if(is_long) {
+        out->int_const_flags |= VELO_C_TOK_INT_SUF_L;
+    }
+    if(is_long_long) {
+        out->int_const_flags |= VELO_C_TOK_INT_SUF_LL;
+    }
+
+    //emit warning if the integer constant was too large
+    if(oor) {
+        velo_log_warn("integer constant '%s' is out of range\n", str);
+    }
+    return 1;
+}
+
+static inline int32_t _convert_float(const velo_c_token_t *in, const char *str, velo_c_token_t *out) {
     
     //we use the in token as a template
     *out = *in;
@@ -33,7 +158,7 @@ static inline int32_t convert_float(const velo_c_token_t *in, const char *str, v
         case 'f':
         case 'F': {
             out->type = VELO_C_TOK_FLOAT_CONSTANT;
-            out->value.f = strtof(str, &end);
+            out->constant.f = strtof(str, &end);
             number_part_len--;
             break;
         }
@@ -42,7 +167,7 @@ static inline int32_t convert_float(const velo_c_token_t *in, const char *str, v
         case 'l':
         case 'L': {
             out->type = VELO_C_TOK_LONG_DOUBLE_CONSTANT;
-            out->value.ld = strtold(str, &end);
+            out->constant.ld = strtold(str, &end);
             number_part_len--;
             break;
         }
@@ -50,7 +175,7 @@ static inline int32_t convert_float(const velo_c_token_t *in, const char *str, v
         //double
         default: {
             out->type = VELO_C_TOK_DOUBLE_CONSTANT;
-            out->value.d = strtod(str, &end);
+            out->constant.d = strtod(str, &end);
             break;
         }
     }
@@ -104,10 +229,10 @@ int32_t velo_c_convert_pp_number(const velo_c_token_t *in, velo_c_token_t *out) 
             velo_log_token_err(in, "invalid floating point number '%s'", cpy);
             res = 0;
         } else {
-            res = convert_float(in, cpy, out);
+            res = _convert_float(in, cpy, out);
         }
     } else {
-        res = convert_integer(in, cpy, out);
+        res = _convert_integer(in, cpy, out);
     }
 
 cleanup:

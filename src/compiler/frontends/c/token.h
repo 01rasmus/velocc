@@ -2,6 +2,12 @@
 #include <stdint.h>
 #include <stddef.h>
 
+typedef enum velo_c_token_int_suffix_t {
+    VELO_C_TOK_INT_SUF_U       = 0x1,      /* unsigned 'U' or 'u' */
+    VELO_C_TOK_INT_SUF_L       = 0x2,      /* long 'L' or 'l' */
+    VELO_C_TOK_INT_SUF_LL      = 0x4,      /* long long 'LL' or 'll' */
+} velo_c_token_int_suffix_t;
+
 typedef enum velo_c_token_type_t {
     VELO_C_TOK_IDENTIFIER,
 
@@ -78,12 +84,15 @@ typedef struct velo_c_token_t {
     size_t line;
     size_t col;
 
+    //constant literals
+    velo_c_token_int_suffix_t int_const_flags;
+    uint8_t int_base;
     union {
         uint64_t u;
         float f;
         double d;
         long double ld;
-    } value;
+    } constant;
 } velo_c_token_t;
 
 velo_c_token_t *velo_c_tokenize(const char *filename, const char *content);

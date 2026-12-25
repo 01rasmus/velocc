@@ -1,4 +1,6 @@
 #include "common/arr.h"
+#include "common/log.h"
+#include "compiler/ir/module.h"
 #include "converter.h"
 #include "token.h"
 #include "c.h"
@@ -21,6 +23,14 @@ velo_ir_module_t *velo_c_compile(const char *filename, const char *content, velo
     velo_arr_free(tokens);
     tokens = converted_tokens;
 
+    //dummy module
+    module = velo_ir_module_new();
+    if(!module) {
+        velo_log_err("failed to create IR\n");
+        goto cleanup;
+    }
+
+    
 cleanup:
     velo_arr_free(tokens);
     return module;
