@@ -1,3 +1,4 @@
+#include "common/diagnostic.h"
 #include "compiler/ir/module.h"
 #include "compiler/ir/func.h"
 #include "compiler/ir/reg.h"
@@ -13,25 +14,25 @@ typedef struct velo_bf_block_t {
 
 #define ASSERT_REG(REG) \
     if((REG) == NULL) { \
-        velo_log_err("null register at '%s:%i'\n", __FILE__, __LINE__); \
+        velo_log_err(VELO_DIAG_CODE_NULL_IR_REGISTER, "null register at '%s:%i'", __FILE__, __LINE__); \
         goto err; \
     }
 
 #define ASSERT_BB(BB) \
     if((BB) == NULL) { \
-        velo_log_err("null basic block at '%s:%i'\n", __FILE__, __LINE__); \
+        velo_log_err(VELO_DIAG_CODE_NULL_IR_BASIC_BLOCK, "null basic block at '%s:%i'", __FILE__, __LINE__); \
         goto err; \
     }
     
 #define ASSERT_INS_RES(RESULT) \
     if((RESULT) == 0) { \
-        velo_log_err("instruction emission failed at '%s:%i'\n", __FILE__, __LINE__); \
+        velo_log_err(VELO_DIAG_CODE_IR_ERROR_RESULT, "instruction emission failed at '%s:%i'", __FILE__, __LINE__); \
         goto err; \
     }
 
 #define ASSERT(COND) \
     if(!(COND)) { \
-        velo_log_err("assertion failed at '%s:%i': '%s'\n", __FILE__, __LINE__, #COND); \
+        velo_log_err(VELO_DIAG_CODE_ASSERTION_FAILED, "assertion failed at '%s:%i': '%s'", __FILE__, __LINE__, #COND); \
         goto err; \
     }
     
@@ -40,7 +41,7 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
     velo_bf_block_t *blocks = NULL;
     velo_ir_module_t *mod = velo_ir_module_new();
     if(!mod) {
-        velo_log_err("failed to allocate ir module\n");
+        velo_log_err(VELO_DIAG_CODE_NULL_IR_MODULE, "failed to allocate ir module");
         goto err;
     }
 
@@ -48,7 +49,7 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
     velo_ir_type_t return_type = VELO_IR_TYPE_I32;
     velo_ir_func_t *func = velo_ir_func_new(mod, entry_name, return_type);
     if(!func) {
-        velo_log_err("failed to allocate function\n");
+        velo_log_err(VELO_DIAG_CODE_NULL_IR_FUNC, "failed to allocate function");
         goto err;
     }
 
@@ -139,7 +140,7 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
                     .end = end,
                 };
                 if(!velo_arr_push(blocks, block)) {
-                    velo_log_err("unable to allocate memory for bf block\n");
+                    velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "unable to allocate memory for bf block");
                     goto err;
                 }
                 break;

@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "common/diagnostic.h"
 #include "common/log.h"
 #include "rawr.h"
 
@@ -23,7 +24,7 @@ static const char *rawr_c = "#include <stdio.h>\n\nint main(void) {\n\tprintf(\"
 static const char *rawr_bf = "++++++++++[>+++++++++++<-]>++++.\n-----------------.\n++++++++++++++++++++++.\n-----.\n>+++++++++++++++++++++++++++++++++.\n-.\n>----------------.\n>++++++++++[>++++++++++++++++<-]>-.\n+++++++.\n----------------.\n>++++++++++.\n";
 
 static inline void print_hatched(const char *langauge) {
-    velo_log(VELO_BOLD VELO_GREEN "rawr: " VELO_RESET "a new '%s' program has hatched! 🦖\n", langauge);
+    velo_log_rawr(VELO_DIAG_CODE_RAWR_HATCHED, "a new '%s' program has hatched! 🦖", langauge);
 }
 
 int32_t velo_rawr(const char *type) {
@@ -39,7 +40,7 @@ int32_t velo_rawr(const char *type) {
             return 0;
         }
     } else {
-        velo_log_err(VELO_BOLD VELO_GREEN "rawr: " VELO_RESET "velocc could not hatch a new '%s' program because she doesn't know that language :( 🦖\n", type);
+        velo_log_rawr(VELO_DIAG_CODE_UNKNOWN_RAWR_LANGUAGE, "velocc could not hatch a new '%s' program because she doesn't know that language :( 🦖", type);
         return 0;
     }
 

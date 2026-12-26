@@ -36,9 +36,9 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
         res = 0;
         const char *dot = strrchr(filename, '.');
         if(!dot) {
-            velo_log_err("could not infer source type from file '%s'\n", filename);
+            velo_log_err(VELO_DIAG_CODE_UNSUPPORTED_SOURCE_FILE, "could not infer source type from file '%s'", filename);
         } else {
-            velo_log_err("could not open '%s': file type '%s' is unsupported\n", filename, dot);
+            velo_log_err(VELO_DIAG_CODE_UNSUPPORTED_SOURCE_FILE, "could not open '%s': file type '%s' is unsupported", filename, dot);
         }
         goto cleanup;
     }
@@ -50,9 +50,9 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
     if(!content) {
         res = 0;
         if(err) {
-            velo_log_err("could not open \"%s\": %s\n", filename, err);
+            velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "could not open \"%s\": %s", filename, err);
         } else {
-            velo_log_err("could not open \"%s\"\n", filename);
+            velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "could not open \"%s\"", filename);
         }
         goto cleanup;
     }
@@ -101,7 +101,7 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
 
 cleanup:
     free(content);
-    if(!res) {
+    if(!res && velo_log_get_format() == VELO_LOG_FORMAT_NORMAL) {
         fprintf(stderr, VELO_BOLD "compilation terminated.\n" VELO_RESET);
     }
     return res;

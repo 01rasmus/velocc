@@ -5,6 +5,7 @@
 #include <inttypes.h>
 #include <errno.h>
 #include "common/arr.h"
+#include "common/diagnostic.h"
 #include "common/log.h"
 #include "converter.h"
 #include "token.h"
@@ -70,18 +71,18 @@ static inline int32_t _convert_integer(const velo_c_token_t *in, const char *str
 
     //figure out the base
     uint8_t base = 10;
-    const char *base_str = "unknown";
+    velo_diagnostic_code_t base_error;
     if((str[0] == '0' && str[1] == 'x') || (str[0] == '0' && str[1] == 'X')) {
         base = 16;
-        base_str = "hexadecimal";
+        base_error = VELO_DIAG_CODE_C_INVALID_HEX_INTEGER_LITERAL;
     } else if(str[0] == '0') {
         base = 8;
-        base_str = "octal";
+        base_error = VELO_DIAG_CODE_C_INVALID_OCTAL_INTEGER_LITERAL;
     } else if(isdigit((uint8_t)str[0]) && str[0] != '0') {
         base = 10;
-        base_str = "decimal";
+        base_error = VELO_DIAG_CODE_C_INVALID_DECIMAL_INTEGER_LITERAL;
     } else {
-        velo_log_token_err(in, "integer constant with unknown base '%s'", str);
+        velo_log_token_err(in, VELO_DIAG_CODE_C_UNKNOWN_INTEGER_BASE);
         return 0;
     }
     
@@ -90,7 +91,7 @@ static inline int32_t _convert_integer(const velo_c_token_t *in, const char *str
     int32_t oor = 0;
     uintmax_t value = strtoumax(str, &end, (int)base);
     if(!end) {
-        velo_log_token_err(in, "invalid integer constant '%s'", str);
+        velo_log_token_err(in, VELO_DIAG_CODE_C_INVALID_INTEGER_LITERAL);
         return 0;
     }
     if(errno == ERANGE) {
@@ -104,20 +105,20 @@ static inline int32_t _convert_integer(const velo_c_token_t *in, const char *str
     if(*end != '\0') {
         if(!_parse_integer_suffix(end, &is_unsigned, &is_long, &is_long_long)) {   
             if(_integer_tail_is_numerical(base, end)) {
-                velo_log_token_err(in, "integer constant '%s' is an invalid %s integer", str, base_str);
+                velo_log_token_err(in, base_error);
             } else {
-                velo_log_token_err(in, "integer constant '%s' contains invalid suffix characters '%s'", str, end);
+                velo_log_token_err(in, VELO_DIAG_CODE_C_INVALID_INTEGER_SUFFIX_CHARS);
             }
         }
     }
 
     //validate suffixes
     if(is_long && is_long_long) {
-        velo_log_token_err(in, "integer constant '%s' can not be both 'long' and 'long long'", str);
+        velo_log_token_err(in, VELO_DIAG_CODE_C_INTEGER_SUFFIX_CAN_NOT_BE_L_AND_LL);
         return 0;
     }
     if(is_unsigned > 1 || is_long > 1 || is_long_long > 1) {
-        velo_log_token_err(in, "integer constant '%s' can only have one of any suffix", str);
+        velo_log_token_err(in, VELO_DIAG_CODE_C_INTEGER_SUFFIXES_NOT_UNIQUE);
         return 0;
     }
 
@@ -137,7 +138,7 @@ static inline int32_t _convert_integer(const velo_c_token_t *in, const char *str
 
     //emit warning if the integer constant was too large
     if(oor) {
-        velo_log_warn("integer constant '%s' is out of range\n", str);
+        velo_log_token_warn(in, VELO_DIAG_CODE_C_INTEGER_LITERAL_OUT_OF_RANGE);
     }
     return 1;
 }
@@ -181,12 +182,12 @@ static inline int32_t _convert_float(const velo_c_token_t *in, const char *str, 
     }
 
     if(end == str || end - str != number_part_len) {
-        velo_log_token_err(in ,"invalid floating point number '%s'", str);
+        velo_log_token_err(in, VELO_DIAG_CODE_C_INVALID_FLOAT_LITERAL);
         return 0;
     }
 
     if(errno == ERANGE) {
-        velo_log_warn("floating point constant '%s' is out of range\n", str);
+        velo_log_token_warn(in, VELO_DIAG_CODE_C_FLOAT_LITERAL_OUT_OF_RANGE);
         return 1;
     }
 
@@ -201,7 +202,7 @@ int32_t velo_c_convert_pp_number(const velo_c_token_t *in, velo_c_token_t *out) 
 
     //this should never happen, but just in case
     if(in->str_len == 0) {
-        velo_log_err("zero length float literal token\n");
+        velo_log_err(VELO_DIAG_CODE_MALFORMED_TOKEN, "zero length float literal token");
         goto cleanup;
     }
 
@@ -213,7 +214,7 @@ int32_t velo_c_convert_pp_number(const velo_c_token_t *in, velo_c_token_t *out) 
         cpy = cpy_s;
     }
     if(!cpy) {
-        velo_log_err("failed to allocate temporary number buffer\n");
+        velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "failed to allocate temporary number buffer");
         goto cleanup;
     }
 
@@ -226,7 +227,7 @@ int32_t velo_c_convert_pp_number(const velo_c_token_t *in, velo_c_token_t *out) 
 
         //a hex float has to have an exponent
         if(is_hex && !strpbrk(cpy, "pP")) {
-            velo_log_token_err(in, "invalid floating point number '%s'", cpy);
+            velo_log_token_err(in, VELO_DIAG_CODE_C_INVALID_FLOAT_LITERAL);
             res = 0;
         } else {
             res = _convert_float(in, cpy, out);
@@ -253,7 +254,7 @@ velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t
                 velo_c_token_t num;
                 if(velo_c_convert_pp_number(&tok, &num)) {
                     if(!velo_arr_push(out, num)) {
-                        velo_log_err("out of memory converting tokens for \"%s\"", filename);
+                        velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory converting tokens for \"%s\"", filename);
                         goto err;
                     }
                 } else {
@@ -263,13 +264,13 @@ velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t
             }
 
             case VELO_C_TOK_PP_OTHER: {
-                velo_log_token_err(&tok, "invalid token '%.*s'", (int)tok.str_len, tok.str);
+                velo_log_token_err(&tok, VELO_DIAG_CODE_C_INVALID_TOKEN);
                 break;
             }
 
             default: {
                 if(!velo_arr_push(out, tok)) {
-                    velo_log_err("out of memory converting tokens for \"%s\"", filename);
+                    velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory converting tokens for \"%s\"", filename);
                     goto err;
                 }
                 break;

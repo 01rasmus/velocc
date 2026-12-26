@@ -1,3 +1,4 @@
+#include "common/diagnostic.h"
 #include "compiler/target/target.h"
 #include "compiler/ir/func.h"
 #include "compiler/ir/ins.h"
@@ -50,7 +51,7 @@ static int32_t _scan_registers(velo_ir_reg_t **collected_regs, const velo_target
     size_t num_phys_regs = target->register_gp_upper - target->register_gp_lower;
     velo_ir_reg_t **used = calloc(num_phys_regs, sizeof(velo_ir_reg_t *));
     if(!used) {
-        velo_log_err("out of memory trying to allocate registers\n");
+        velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory trying to allocate registers");
         res = 0;
         goto cleanup;
     }
@@ -75,7 +76,7 @@ static int32_t _scan_registers(velo_ir_reg_t **collected_regs, const velo_target
             continue;
         }
 
-        velo_log_err("spilling is not implemented yet, ran out of registers\n");
+        velo_log_err(VELO_DIAG_CODE_UNIMPLEMENTED_FEATURE, "spilling is not implemented yet, ran out of registers");
         res = 0;
         goto cleanup;
     }
@@ -89,7 +90,7 @@ int32_t velo_regalloc_linearscan(velo_ir_func_t *func, const velo_target_t *targ
     int32_t res = 1;
     velo_ir_reg_t **collected_regs = _collect_registers(func);
     if(!collected_regs) {
-        velo_log_err("unable to collect registers for function '%s'\n", func->name);
+        velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "unable to collect registers for function '%s'", func->name);
         res = 0;
         goto cleanup;
     }

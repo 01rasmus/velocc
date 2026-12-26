@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include "common/diagnostic.h"
 #include "common/log.h"
 #include "common/str.h"
 #include "option.h"
@@ -28,6 +29,8 @@ velo_arg_option_t *velo_arg_options_init(velo_args_t *out_args, size_t *out_opti
 
         /* diagnostic options */
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--print-measurements", "print time measurement information at the end of the compilation.", out_args->print_measurements),
+        VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--print-diagnostic-codes", "print diagnostic codes.", out_args->print_diagnostic_codes),
+        VELO_ARG_OPT_STR_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--diagnostic-format", "specify the format of the diagnostic outputs, like errors and warnings.", "normal|code", out_args->diagnostic_format),
     };
     velo_arg_option_t *options_copy = malloc(sizeof(options));
     if(!options_copy) {
@@ -50,7 +53,7 @@ int32_t velo_arg_option_parse(velo_arg_option_t *options, size_t option_count, c
                 }
                 case VELO_ARG_OPTION_STR_FLAG: {
                     if(rem_argc < 2) {
-                        velo_log_err("the command line option '%s' was invalid because '<%s>' was not provided\n", option->command, option->str_flag.param_name);
+                        velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "the command line option '%s' was invalid because '<%s>' was not provided", option->command, option->str_flag.param_name);
                         return -1;
                     }
                     *(option->str_flag.param_dst) = rem_argv[1];
@@ -58,14 +61,14 @@ int32_t velo_arg_option_parse(velo_arg_option_t *options, size_t option_count, c
                 }
                 case VELO_ARG_OPTION_INT_FLAG: {
                     if(rem_argc < 2) {
-                        velo_log_err("the command line option '%s' was invalid because '<%s>' was not provided\n", option->command, option->int_flag.param_name);
+                        velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "the command line option '%s' was invalid because '<%s>' was not provided", option->command, option->int_flag.param_name);
                         return -1;
                     }
 
                     //parse the integer
                     int64_t integer;
                     if(!velo_str_to_i64(rem_argv[1], &integer)) {
-                        velo_log_err("the parameter '<%s>' of command line option '%s' was invalid because '%s' is not a valid integer\n", option->int_flag.param_name, option->command, rem_argv[1]);
+                        velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "the parameter '<%s>' of command line option '%s' was invalid because '%s' is not a valid integer", option->int_flag.param_name, option->command, rem_argv[1]);
                         return -1;
                     }
                     *(option->int_flag.param_dst) = integer;

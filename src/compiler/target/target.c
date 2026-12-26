@@ -148,7 +148,7 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                     break;
                 }
                 default: {
-                    velo_log_err("unknown IR instruction '%d'", ins->type);
+                    velo_log_err(VELO_DIAG_CODE_UNKNOWN_IR_INSTRUCTION, "unknown IR instruction '%d'", ins->type);
                     goto err;
                 }
             }
@@ -164,7 +164,7 @@ int32_t velo_target_emit_assembly(FILE *f, velo_ir_module_t *module, const velo_
 
     const velo_target_emitter_callbacks_t *cb = target->assembly_emit_callbacks;
     if(!cb) {
-        velo_log_err("the target had no emission callbacks\n");
+        velo_log_err(VELO_DIAG_CODE_MALFORMED_TARGET_TRIPLE, "the target had no emission callbacks");
         goto err;
     }
 
@@ -182,7 +182,7 @@ int32_t velo_target_emit_assembly(FILE *f, velo_ir_module_t *module, const velo_
     cb->file_footer(f, target, module);
     return 1;
 err:
-    velo_log_err("was not able to emit assembly to the target '%s'\n", target->triple_identifier);
+    velo_log_err(VELO_DIAG_CODE_ASSEMBLY_EMISSION_FAILED, "was not able to emit assembly to the target '%s'", target->triple_identifier);
     return 0;
 }
 

@@ -154,7 +154,7 @@ static int32_t emit_bb(FILE *f, velo_ir_bb_t *bb) {
                 break;
             }
             default:
-                velo_log_err("unknown instruction type '%d'\n", ins->type);
+                velo_log_err(VELO_DIAG_CODE_UNKNOWN_IR_INSTRUCTION, "unknown instruction type '%d'", ins->type);
                 res = 0;
                 goto done;
         }

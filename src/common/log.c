@@ -1,7 +1,12 @@
 #include <ctype.h>
 #include <stdarg.h>
+#include <stdio.h>
+#include "common/diagnostic.h"
 #include "unicode.h"
 #include "log.h"
+
+static velo_log_format_t _velo_log_format = VELO_LOG_FORMAT_NORMAL;
+static int32_t _velo_show_measurement_codes = 0;
 
 static const char *find_start(const char *start) {
 
@@ -15,17 +20,65 @@ static const char *find_start(const char *start) {
     return start + 1;
 }
 
-void velo_log_underlined_err(size_t line, size_t col, const char *file, const char *start, size_t underlined_length, const char *format, ...) {
+void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const char *format, ...) {
+
+    if(_velo_log_format == VELO_LOG_FORMAT_CODE) {
+        fprintf(stderr, "%s:%s", velo_log_type_str(type, 1), velo_diagnostic_code_str_short(code));
+        if(_velo_show_measurement_codes) {
+            fprintf(stderr, ":0X%07X\n", (uint32_t)code);
+        } else {
+            fputc('\n', stderr);
+        }
+        return;
+    }
+
+    //print normally
+    fputs(velo_log_type_str(type, 0), stderr);
+
+    if(format) {
+        va_list args;
+        va_start(args, format);
+        vfprintf(stderr, format, args);
+        va_end(args);
+    } else {
+        fputs(velo_diagnostic_code_str_long(code), stderr);
+    }
+    if(_velo_show_measurement_codes) {
+        fprintf(stderr, VELO_BOLD " [0x%08X]\n" VELO_RESET, code);
+    } else {
+        fputc('\n', stderr);
+    }
+}
+
+void velo_log_token_underlined(velo_log_type_t type, velo_diagnostic_code_t code, size_t line, size_t col, const char *file, const char *start, size_t underlined_length, const char *format, ...) {
+
+    //if it is in diagnostic mode, only print "LOG_TYPE:LINE:COL:SHORT_STR"
+    if(_velo_log_format == VELO_LOG_FORMAT_CODE) {
+        fprintf(stderr, "%s:%zu:%zu:%s", velo_log_type_str(type, 1), line, col, velo_diagnostic_code_str_short(code));
+        if(_velo_show_measurement_codes) {
+            fprintf(stderr, ":0X%07X\n", (uint32_t)code);
+        } else {
+            fputc('\n', stderr);
+        }
+        return;
+    }
+
+    //otherwise, print it normally
     const char *line_start = find_start(start);
     const char *line_end = strpbrk(start, "\n\r");
     size_t line_length = line_end - line_start;
-    velo_log_err(VELO_BOLD "%s:%zu:%zu: " VELO_RESET, file, line, col);
+    fputs(velo_log_type_str(type, 0), stderr);
+    fprintf(stderr, VELO_BOLD "%s:%zu:%zu: " VELO_RESET, file, line, col);
 
-    va_list args;
-    va_start(args, format);
-    vfprintf(stderr, format, args);
-    va_end(args);
-    fputc('\n', stderr);
+    if(format) {
+        va_list args;
+        va_start(args, format);
+        vfprintf(stderr, format, args);
+        va_end(args);
+    } else {
+        fputs(velo_diagnostic_code_str_long(code), stderr);
+    }
+    fprintf(stderr, VELO_BOLD " [0x%08X]\n" VELO_RESET, code);
 
     int line_str_len = snprintf(NULL, 0, "%zu", line);
     fputc(' ', stderr);
@@ -67,4 +120,50 @@ void velo_log_underlined_err(size_t line, size_t col, const char *file, const ch
         fputc('^', stderr);
     }
     fprintf(stderr, VELO_RESET "\n");
+}
+
+const char *velo_log_type_str(velo_log_type_t type, int32_t uppercase) {
+    if(uppercase) {
+        switch(type) {
+            case VELO_LOG_TYPE_INFO: return "INFO";
+            case VELO_LOG_TYPE_ERROR: return "ERR";
+            case VELO_LOG_TYPE_WARNING: return "WARN";
+            case VELO_LOG_TYPE_DEBUG: return "DEBUG";
+            case VELO_LOG_TYPE_RAWR: return "RAWR";
+        }
+    }
+
+    switch(type) {
+        case VELO_LOG_TYPE_ERROR: return VELO_BOLD VELO_NAME VELO_RED "error: " VELO_RESET;
+        case VELO_LOG_TYPE_WARNING: return VELO_BOLD VELO_NAME VELO_YELLOW "warning: " VELO_RESET;
+        case VELO_LOG_TYPE_DEBUG: return VELO_BOLD VELO_NAME VELO_CYAN "debug: " VELO_RESET;
+        case VELO_LOG_TYPE_RAWR: return VELO_BOLD VELO_NAME VELO_GREEN "rawr: " VELO_RESET;
+        default:
+        case VELO_LOG_TYPE_INFO: return VELO_BOLD VELO_NAME VELO_WHITE "info: " VELO_RESET;
+    }
+}
+
+velo_log_format_t velo_log_get_format() {
+    return _velo_log_format;
+}
+
+void velo_log_set_show_codes(int32_t show_codes) {
+    _velo_show_measurement_codes = show_codes;
+}
+
+void velo_log_set_format(velo_log_format_t format) {
+    _velo_log_format = format;
+}
+
+int32_t velo_log_set_format_from_str(const char *format) {
+    if(!format || strcmp(format, "normal") == 0) {
+        _velo_log_format = VELO_LOG_FORMAT_NORMAL;
+        return 1;
+    } else if(strcmp(format, "code") == 0) {
+        _velo_log_format = VELO_LOG_FORMAT_CODE;
+        return 1;
+    }
+
+    velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "invalid diagnostic format\n");
+    return 0;
 }

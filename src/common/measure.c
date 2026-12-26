@@ -68,7 +68,7 @@ void velo_measurements_print(velo_measurements_t *measurements) {
     }
 
     //print measurements
-    velo_log_debug("measurements:");
+    fprintf(stderr, "measurements:");
     double total = 0.0;
     for(size_t i = 0; i < VELO_MEASUREMENT_COUNT; i++) {
         if(!measurements->measurements_used[i]) {

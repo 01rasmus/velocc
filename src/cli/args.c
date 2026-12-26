@@ -7,8 +7,8 @@
 #include "rawr.h"
 #include "args.h"
 
-#define VELO_HELP_DESC_OFFSET   30
-#define VELO_HELP_DESC_MAX_LEN  36
+#define VELO_HELP_DESC_OFFSET   42
+#define VELO_HELP_DESC_MAX_LEN  40
 
 #ifndef VELO_GIT_COMMIT
 #define VELO_GIT_COMMIT "unknown"
@@ -123,13 +123,13 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
         
         //check if the argument starts with "-" or "--", then it's an unknown option
         if(arg[0] == '-' || (arg[0] == '-' && arg[1] == '-')) {
-            velo_log_err("the command line option '%s' could not be recognized\n", arg);
+            velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "the command line option '%s' could not be recognized", arg);
             goto err;
         }
 
         //otherwise its a file
         if(!velo_arr_push(args->files, arg)) {
-            velo_log_err("out of memory trying to parse command line arguments\n");
+            velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory trying to parse command line arguments");
             goto err;
         }
         i++;

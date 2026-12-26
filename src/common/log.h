@@ -1,8 +1,10 @@
 #pragma once
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
+#include "diagnostic.h"
 
-#define VELO_NAME             "velocc"
+#define VELO_NAME             "velocc: "
 #define VELO_RESET            "\x1B[0m"
 #define VELO_BOLD             "\x1B[1m"
 #define VELO_BLACK            "\x1B[30m"
@@ -14,19 +16,36 @@
 #define VELO_CYAN             "\x1B[36m"
 #define VELO_WHITE            "\x1B[37m"
 
-#define velo_log(...) \
-    fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_RESET __VA_ARGS__)
+typedef enum velo_log_format_t {
+    VELO_LOG_FORMAT_NORMAL = 0,
+    VELO_LOG_FORMAT_CODE,
+} velo_log_format_t;
 
-#define velo_log_warn(...) \
-    fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_YELLOW "warning: " VELO_RESET __VA_ARGS__)
+typedef enum velo_log_type_t {
+    VELO_LOG_TYPE_INFO = 0,
+    VELO_LOG_TYPE_ERROR,
+    VELO_LOG_TYPE_WARNING,
+    VELO_LOG_TYPE_DEBUG,
+    VELO_LOG_TYPE_RAWR,
+} velo_log_type_t;
 
-#define velo_log_debug(...) \
-    fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_CYAN "debug: " VELO_RESET __VA_ARGS__)
+#define velo_log(DIAGNOSTIC_CODE, ...) \
+    velo_log_internal(VELO_LOG_TYPE_INFO, (DIAGNOSTIC_CODE), __VA_ARGS__)
+
+#define velo_log_warn(DIAGNOSTIC_CODE, ...) \
+    velo_log_internal(VELO_LOG_TYPE_WARNING, (DIAGNOSTIC_CODE), __VA_ARGS__)
+
+#define velo_log_debug(DIAGNOSTIC_CODE, ...) \
+    velo_log_internal(VELO_LOG_TYPE_DEBUG, (DIAGNOSTIC_CODE), __VA_ARGS__)
     
-#define velo_log_err(...) \
-    fprintf(stderr, VELO_BOLD VELO_NAME ": " VELO_RED "error: " VELO_RESET __VA_ARGS__)
+#define velo_log_err(DIAGNOSTIC_CODE, ...) \
+    velo_log_internal(VELO_LOG_TYPE_ERROR, (DIAGNOSTIC_CODE), __VA_ARGS__)
 
-void velo_log_underlined_err(size_t line, size_t col, const char *file, const char *start, size_t underlined_length, const char *format, ...);
+#define velo_log_rawr(DIAGNOSTIC_CODE, ...) \
+    velo_log_internal(VELO_LOG_TYPE_RAWR, (DIAGNOSTIC_CODE), __VA_ARGS__)
+    
+void velo_log_token_underlined(velo_log_type_t type, velo_diagnostic_code_t code, size_t line, size_t col, const char *file, const char *start, size_t underlined_length, const char *format, ...);
+void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const char *format, ...);
 
 /**
  * the `TOKEN` argument has to be token-like.
@@ -38,8 +57,23 @@ void velo_log_underlined_err(size_t line, size_t col, const char *file, const ch
  * - const char *str;       // the start pointer to the token's string in the source content
  * - size_t str_len;        // the length of that token's string in the source content
  */
-#define velo_log_token_err(TOKEN, ...) \
-    velo_log_underlined_err((TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, __VA_ARGS__);
+#define velo_log_token_errf(TOKEN, DIAGNOSTIC_CODE, ...) \
+    velo_log_token_underlined(VELO_LOG_TYPE_ERROR, (DIAGNOSTIC_CODE), (TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, __VA_ARGS__);
 
+#define velo_log_token_err(TOKEN, DIAGNOSTIC_CODE) \
+    velo_log_token_underlined(VELO_LOG_TYPE_ERROR, (DIAGNOSTIC_CODE), (TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, NULL);
+
+#define velo_log_token_warnf(TOKEN, DIAGNOSTIC_CODE, ...) \
+    velo_log_token_underlined(VELO_LOG_TYPE_WARNING, (DIAGNOSTIC_CODE), (TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, __VA_ARGS__);
+
+#define velo_log_token_warn(TOKEN, DIAGNOSTIC_CODE) \
+    velo_log_token_underlined(VELO_LOG_TYPE_WARNING, (DIAGNOSTIC_CODE), (TOKEN)->line, (TOKEN)->col, (TOKEN)->file, (TOKEN)->str, (TOKEN)->str_len, NULL);
+    
 #define velo_log_tok(TOKEN) \
     velo_log(VELO_BOLD "%s:%zu:%zu: " VELO_RESET "type=%d; value='%.*s'\n", (TOKEN)->file, (TOKEN)->line, (TOKEN)->col, (TOKEN)->type, (int)(TOKEN)->str_len, (TOKEN)->str)
+
+const char *velo_log_type_str(velo_log_type_t type, int32_t uppercase);
+velo_log_format_t velo_log_get_format();
+void velo_log_set_show_codes(int32_t show_codes);
+void velo_log_set_format(velo_log_format_t type);
+int32_t velo_log_set_format_from_str(const char *format);

@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <ctype.h>
 #include <string.h>
+#include "common/diagnostic.h"
 #include "common/unicode.h"
 #include "common/arr.h"
 #include "common/log.h"
@@ -15,7 +16,7 @@ typedef struct velo_c_token_match_t {
 #define tok_add(TYPE, LEN) \
     do { \
         if(!velo_arr_push(tokens, ((velo_c_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN), .col = col, .line = line }))) { \
-            velo_log_err("out of memory parsing \"%s\"", filename); \
+            velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory parsing \"%s\"", filename); \
             goto err; \
         } \
     } while(0)
@@ -27,7 +28,7 @@ typedef struct velo_c_token_match_t {
     size_t cpy_line = line; \
     size_t cpy_col = col; \
     if(!velo_str_advance_cur(c, (AMOUNT), &line, &col)) { \
-        velo_log_err("failed to advance cursor from %s:%zu:%zu\n", filename, cpy_line, cpy_col); \
+        velo_log_err(VELO_DIAG_CODE_CAN_NOT_ADVANCE_CURSOR, "failed to advance cursor from %s:%zu:%zu", filename, cpy_line, cpy_col); \
         goto err; \
     } \
     c += (AMOUNT);
@@ -270,7 +271,7 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
             int32_t str_passed;
             size_t len = parse_string(c, &str_passed);
             if(!str_passed) {
-                velo_log_underlined_err(line, col, filename, c, len, "unterminated string literal");
+                velo_log_token_underlined(VELO_LOG_TYPE_ERROR, VELO_DIAG_CODE_C_UNTERMINATED_STRING_LITERAL, line, col, filename, c, len, NULL);
                 pass = 0;
             }
             tok_add(VELO_C_TOK_STRING, len);

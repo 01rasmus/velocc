@@ -1,3 +1,4 @@
+#include "common/diagnostic.h"
 #include "compiler/target/target.h"
 #include "compiler/compiler.h"
 #include "common/measure.h"
@@ -31,6 +32,13 @@ int main(int argc, char **argv) {
         goto done;
     }
 
+    //set log options
+    velo_log_set_show_codes(args.print_diagnostic_codes);
+    if(!velo_log_set_format_from_str(args.diagnostic_format)) {
+        res = VELO_EXIT_ERR_ARGS;
+        goto done;
+    }
+    
     //list targets
     if(args.list_targets) {
         fprintf(stdout, VELO_BOLD "velocc: " VELO_RESET "the following targets are available:\n");
@@ -47,19 +55,19 @@ int main(int argc, char **argv) {
         }
         goto done;
     }
-
+    
     //check the target
     const velo_target_t *target = velo_target_host();
     if(args.target) {
         target = velo_target_find(args.target);
         if(!target) {
-            velo_log_err("the target '%s' does not exist\n", args.target);
+            velo_log_err(VELO_DIAG_CODE_UNKNOWN_TARGET_TRIPLE, "the target '%s' does not exist", args.target);
             res = VELO_EXIT_ERR_ARGS;
             goto done;
         }
     }
     if(!target) {
-        velo_log_err("can not compile into host target '" VELO_HOST_TRIPLE "'\n");
+        velo_log_err(VELO_DIAG_CODE_CAN_NOT_COMPILE_TO_TARGET_TRIPLE, "can not compile into host target '" VELO_HOST_TRIPLE "'");
         res = VELO_EXIT_ERR_ARGS;
         goto done;
     }
@@ -71,7 +79,7 @@ int main(int argc, char **argv) {
 
     //check if there were any files
     if(velo_arr_len(args.files) == 0) {
-        velo_log_err("no input files\n");
+        velo_log_err(VELO_DIAG_CODE_NO_INPUT_FILES, "no input files");
         res = VELO_EXIT_ERR_ARGS;
         goto done;
     }
@@ -88,8 +96,10 @@ int main(int argc, char **argv) {
         goto done;
     }
 
-    if(args.print_measurements) {
+    if(args.print_measurements && velo_log_get_format() == VELO_LOG_FORMAT_NORMAL) {
         velo_measurements_print(&measurements);
+    } else if(args.print_measurements) {
+        velo_log_warn(VELO_DIAG_CODE_UNSUPPORTED_MEASUREMENT_OUTPUT_FOR_LOG_FORMAT, "can not print measurements if the log format isn't set to 'normal'");
     }
 
     //cleanup and return

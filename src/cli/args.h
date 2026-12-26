@@ -19,6 +19,7 @@ typedef struct velo_args_t {
 
     //target
     const char *target;
+    int32_t host_target;
 
     //brainfuck options
     int64_t bf_tape_len;
@@ -30,7 +31,8 @@ typedef struct velo_args_t {
 
     //diagnostics
     int32_t print_measurements;
-    int32_t host_target;
+    int32_t print_diagnostic_codes;
+    const char *diagnostic_format;
 } velo_args_t;
 
 velo_args_t velo_args_init();
