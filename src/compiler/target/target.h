@@ -31,14 +31,14 @@
 typedef struct velo_target_t velo_target_t;
 typedef struct velo_ir_func_t velo_ir_func_t;
 
-typedef enum velo_register_obligation_t {
-    VELO_REG_OBLIG_NONE = 0,
-    VELO_REG_OBLIG_CALLER,
-    VELO_REG_OBLIG_CALLEE,
-} velo_register_obligation_t;
+typedef enum velo_register_saver_t {
+    VELO_REG_SAVER_NA = 0,
+    VELO_REG_SAVER_CALLER,
+    VELO_REG_SAVER_CALLEE,
+} velo_register_saver_t;
 
 typedef struct velo_register_t {
-    velo_register_obligation_t obligation;
+    velo_register_saver_t saver;
 
     //overlapping register names. if only one apply, the rest are null
     const char *int64;

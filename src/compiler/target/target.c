@@ -18,7 +18,7 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
     uint64_t callee_count = 0;
     const char *callee_registers[256];
     for(size_t i = 0; i < target->register_count; i++) {
-        if(target->registers[i].obligation == VELO_REG_OBLIG_CALLEE) {
+        if(target->registers[i].saver == VELO_REG_SAVER_CALLEE) {
             callee_registers[callee_count++] = target->registers[i].int64;
         }
     }
@@ -78,7 +78,7 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                     
                     //push caller saved registers on the stack
                     for(size_t i = 0; i < target->register_count; i++) {
-                        if(target->registers[i].obligation == VELO_REG_OBLIG_CALLER) {
+                        if(target->registers[i].saver == VELO_REG_SAVER_CALLER) {
                             regs[regc++] = target->registers[i].int64;
                         }
                     }
@@ -90,7 +90,7 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                     //pop them back
                     regc = 0;
                     for(int64_t i = (int64_t)target->register_count - 1; i >= 0; i--) {
-                        if(target->registers[i].obligation == VELO_REG_OBLIG_CALLER) {
+                        if(target->registers[i].saver == VELO_REG_SAVER_CALLER) {
                             regs[regc++] = target->registers[i].int64;
                         }
                     }
@@ -116,7 +116,7 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                     uint64_t regc = 0;
                     const char *regs[256];
                     for(int64_t i = (int64_t)target->register_count - 1; i >= 0; i--) {
-                        if(target->registers[i].obligation == VELO_REG_OBLIG_CALLEE) {
+                        if(target->registers[i].saver == VELO_REG_SAVER_CALLEE) {
                             regs[regc++] = target->registers[i].int64;
                         }
                     }
@@ -137,7 +137,7 @@ static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb,
                     uint64_t regc = 0;
                     const char *regs[256];
                     for(int64_t i = (int64_t)target->register_count - 1; i >= 0; i--) {
-                        if(target->registers[i].obligation == VELO_REG_OBLIG_CALLEE) {
+                        if(target->registers[i].saver == VELO_REG_SAVER_CALLEE) {
                             regs[regc++] = target->registers[i].int64;
                         }
                     }
