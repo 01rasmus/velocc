@@ -1,12 +1,13 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include "common/diagnostic.h"
+#include "cli/args.h"
+#include "diagnostic.h"
 #include "unicode.h"
 #include "log.h"
 
-static velo_log_format_t _velo_log_format = VELO_LOG_FORMAT_NORMAL;
-static int32_t _velo_show_measurement_codes = 0;
+static velo_log_format_t _velo_log_format = VELO_LOG_FORMAT_DEFAULT;
+static int32_t _velo_print_diagnostic_codes = 0;
 
 static const char *find_start(const char *start) {
 
@@ -24,7 +25,7 @@ void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const 
 
     if(_velo_log_format == VELO_LOG_FORMAT_CODE) {
         fprintf(stderr, "%s:%s", velo_log_type_str(type, 1), velo_diagnostic_code_str_short(code));
-        if(_velo_show_measurement_codes) {
+        if(_velo_print_diagnostic_codes) {
             fprintf(stderr, ":0X%07X\n", (uint32_t)code);
         } else {
             fputc('\n', stderr);
@@ -43,7 +44,7 @@ void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const 
     } else {
         fputs(velo_diagnostic_code_str_long(code), stderr);
     }
-    if(_velo_show_measurement_codes) {
+    if(_velo_print_diagnostic_codes) {
         fprintf(stderr, VELO_BOLD " [0x%08X]\n" VELO_RESET, code);
     } else {
         fputc('\n', stderr);
@@ -55,7 +56,7 @@ void velo_log_token_underlined(velo_log_type_t type, velo_diagnostic_code_t code
     //if it is in diagnostic mode, only print "LOG_TYPE:LINE:COL:SHORT_STR"
     if(_velo_log_format == VELO_LOG_FORMAT_CODE) {
         fprintf(stderr, "%s:%zu:%zu:%s", velo_log_type_str(type, 1), line, col, velo_diagnostic_code_str_short(code));
-        if(_velo_show_measurement_codes) {
+        if(_velo_print_diagnostic_codes) {
             fprintf(stderr, ":0X%07X\n", (uint32_t)code);
         } else {
             fputc('\n', stderr);
@@ -147,23 +148,7 @@ velo_log_format_t velo_log_get_format() {
     return _velo_log_format;
 }
 
-void velo_log_set_show_codes(int32_t show_codes) {
-    _velo_show_measurement_codes = show_codes;
-}
-
-void velo_log_set_format(velo_log_format_t format) {
-    _velo_log_format = format;
-}
-
-int32_t velo_log_set_format_from_str(const char *format) {
-    if(!format || strcmp(format, "normal") == 0) {
-        _velo_log_format = VELO_LOG_FORMAT_NORMAL;
-        return 1;
-    } else if(strcmp(format, "code") == 0) {
-        _velo_log_format = VELO_LOG_FORMAT_CODE;
-        return 1;
-    }
-
-    velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "invalid diagnostic format\n");
-    return 0;
+void velo_log_set_options(velo_args_t *args) {
+    _velo_print_diagnostic_codes = args->print_diagnostic_codes;
+    _velo_log_format = args->diagnostic_format;
 }

@@ -32,10 +32,11 @@ typedef struct velo_args_t {
     //diagnostics
     int32_t print_measurements;
     int32_t print_diagnostic_codes;
-    const char *diagnostic_format;
+    int64_t diagnostic_format;
 } velo_args_t;
 
 velo_args_t velo_args_init();
+int32_t velo_args_evaluate_args(velo_args_t *args);
 int32_t velo_args_show_help(FILE *stream, const char *bin, velo_arg_option_t *options, size_t option_count);
 int32_t velo_args_show_version(FILE *stream);
 int32_t velo_args_parse(velo_args_t *args, int argc, char **argv);

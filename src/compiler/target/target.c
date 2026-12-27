@@ -241,6 +241,28 @@ const velo_target_t *velo_target_host() {
     return velo_target_find(VELO_HOST_TRIPLE);
 }
 
+int32_t velo_target_print_target_triples() {
+    if(fprintf(stdout, "available target triples:") < 0) {
+        return -1;
+    }
+
+    for(size_t i = 0; i < VELO_TRIPLE_COUNT; i++) {
+        if(fprintf(stdout, "\n\t%s", velo_triplets[i]->triple_identifier) < 0) {
+            return -1;
+        }
+    }
+    
+    return fprintf(stdout, "\n");
+}
+
+int32_t velo_target_print_host_target_triple() {
+    const velo_target_t *host = velo_target_host();
+    if(!host) {
+        return -1;
+    }
+    return fprintf(stdout, "%s", host->triple_identifier);
+}
+
 const velo_target_t *velo_triplets[VELO_TRIPLE_COUNT] = {
     &velo_x86_64_linux_gnu,
     &velo_aarch64_linux_gnu,

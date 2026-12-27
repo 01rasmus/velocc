@@ -101,8 +101,5 @@ int32_t velo_compile(const char *filename, const velo_target_t *target, velo_arg
 
 cleanup:
     free(content);
-    if(!res && velo_log_get_format() == VELO_LOG_FORMAT_NORMAL) {
-        fprintf(stderr, VELO_BOLD "compilation terminated.\n" VELO_RESET);
-    }
     return res;
 }

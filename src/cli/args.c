@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "compiler/target/target.h"
 #include "common/arr.h"
 #include "common/log.h"
 #include "option.h"
@@ -18,6 +19,30 @@ static const char *repo_link = "https://github.com/01rasmus/velocc";
 
 velo_args_t velo_args_init() {
     return (velo_args_t){0};
+}
+
+int32_t velo_args_evaluate_args(velo_args_t *args) {
+
+    //the help command was issued, it is printed inside the parse function so just exit
+    if(args->help) {
+        return 1;
+    }
+
+    //show version
+    if(args->version) {
+        return velo_args_show_version(stdout);
+    }
+
+    //list targets
+    if(args->list_targets) {
+        return velo_target_print_target_triples();
+    }
+
+    if(args->host_target) {
+        return velo_target_print_host_target_triple();
+    }
+    
+    return 0;
 }
 
 static void fill_space(FILE *stream, int start) {
@@ -70,6 +95,16 @@ static int32_t print_group_options(FILE *stream, size_t group_code, const char *
             }
             case VELO_ARG_OPTION_INT_FLAG: {
                 fill_space(stream, fprintf(stream, "  %s <%s>", option->command, option->int_flag.param_name));
+                print_description(stream, option->description);
+                break;
+            }
+            case VELO_ARG_OPTION_INT_ENUM_FLAG: {
+                int len = fprintf(stream, "  %s <", option->command);
+                for(int vi = 0; vi < (int)option->int_enum_flag.value_count; vi++) {
+                    len += fprintf(stream, vi ? "|%s" : "%s", option->int_enum_flag.values[vi].value_key);
+                }
+                fputc('>', stream);
+                fill_space(stream, ++len);
                 print_description(stream, option->description);
                 break;
             }

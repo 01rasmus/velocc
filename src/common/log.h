@@ -16,8 +16,10 @@
 #define VELO_CYAN             "\x1B[36m"
 #define VELO_WHITE            "\x1B[37m"
 
+typedef struct velo_args_t velo_args_t;
+
 typedef enum velo_log_format_t {
-    VELO_LOG_FORMAT_NORMAL = 0,
+    VELO_LOG_FORMAT_DEFAULT = 0,
     VELO_LOG_FORMAT_CODE,
 } velo_log_format_t;
 
@@ -74,6 +76,4 @@ void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const 
 
 const char *velo_log_type_str(velo_log_type_t type, int32_t uppercase);
 velo_log_format_t velo_log_get_format();
-void velo_log_set_show_codes(int32_t show_codes);
-void velo_log_set_format(velo_log_format_t type);
-int32_t velo_log_set_format_from_str(const char *format);
+void velo_log_set_options(velo_args_t *args);

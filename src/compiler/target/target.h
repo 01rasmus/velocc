@@ -102,5 +102,7 @@ int32_t velo_target_emit_assembly(FILE *f, velo_ir_module_t *module, const velo_
 const char *velo_ir_reg_str(const velo_target_t *target, const velo_ir_reg_t *reg);
 const char *velo_phys_reg_str(const velo_target_t *target, velo_ir_type_t type, uint64_t index);
 int velo_ir_reg_cmpr(const velo_target_t *target, const velo_ir_reg_t *a, const velo_ir_reg_t *b);
+int32_t velo_target_print_target_triples();
+int32_t velo_target_print_host_target_triple();
 
 extern const velo_target_t *velo_triplets[VELO_TRIPLE_COUNT];

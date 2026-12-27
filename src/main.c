@@ -20,43 +20,23 @@ int main(int argc, char **argv) {
         res = VELO_EXIT_ERR_ARGS;
         goto done;
     }
-
-    //the help command was issued, it is printed inside the parse function so just exit
-    if(args.help) {
+    
+    //evaluate the command line arguments.
+    //it might run some commands like '--help' or, '--version',
+    //and at that point we want to quite early
+    int32_t arg_eval_res = velo_args_evaluate_args(&args);
+    if(arg_eval_res > 0) {
         goto done;
-    }
-
-    //show version
-    if(args.version) {
-        velo_args_show_version(stdout);
+    } else if(arg_eval_res < 0) {
+        velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "failed to write to 'stdout'");
+        res = VELO_EXIT_ERR_IO;
         goto done;
     }
 
     //set log options
-    velo_log_set_show_codes(args.print_diagnostic_codes);
-    if(!velo_log_set_format_from_str(args.diagnostic_format)) {
-        res = VELO_EXIT_ERR_ARGS;
-        goto done;
-    }
-    
-    //list targets
-    if(args.list_targets) {
-        fprintf(stdout, VELO_BOLD "velocc: " VELO_RESET "the following targets are available:\n");
-        for(size_t i = 0; i < VELO_TRIPLE_COUNT; i++) {
-            fprintf(stdout, "\t%s\n", velo_triplets[i]->triple_identifier);
-        }
-        goto done;
-    }
+    velo_log_set_options(&args);
 
-    //super important rawr command
-    if(args.rawr) {
-        if(!velo_rawr(args.rawr)) {
-            res = VELO_EXIT_ERR_IO;
-        }
-        goto done;
-    }
-    
-    //check the target
+    //try to find the specified target, otherwise, fallback to the host's
     const velo_target_t *target = velo_target_host();
     if(args.target) {
         target = velo_target_find(args.target);
@@ -71,9 +51,12 @@ int main(int argc, char **argv) {
         res = VELO_EXIT_ERR_ARGS;
         goto done;
     }
-
-    if(args.host_target) {
-        fprintf(stdout, "%s\n", target->triple_identifier);
+    
+    //super important rawr command
+    if(args.rawr) {
+        if(!velo_rawr(args.rawr)) {
+            res = VELO_EXIT_ERR_IO;
+        }
         goto done;
     }
 
@@ -96,14 +79,16 @@ int main(int argc, char **argv) {
         goto done;
     }
 
-    if(args.print_measurements && velo_log_get_format() == VELO_LOG_FORMAT_NORMAL) {
+    if(args.print_measurements && velo_log_get_format() == VELO_LOG_FORMAT_DEFAULT) {
         velo_measurements_print(&measurements);
     } else if(args.print_measurements) {
         velo_log_warn(VELO_DIAG_CODE_UNSUPPORTED_MEASUREMENT_OUTPUT_FOR_LOG_FORMAT, "can not print measurements if the log format isn't set to 'normal'");
     }
 
-    //cleanup and return
 done:
     velo_args_deinit(&args);
+    if(res != VELO_EXIT_OK && velo_log_get_format() == VELO_LOG_FORMAT_DEFAULT) {
+        fprintf(stderr, VELO_BOLD "compilation terminated.\n" VELO_RESET);
+    }
     return res;
 }

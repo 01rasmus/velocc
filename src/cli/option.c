@@ -6,6 +6,11 @@
 #include "option.h"
 #include "args.h"
 
+static const velo_arg_option_enum_value_t _diag_frmt_values[] = {
+    VELO_ARG_OPT_INT_ENUM_VALUE("default", "print diagnostic normally with details and colors.", VELO_LOG_FORMAT_DEFAULT),
+    VELO_ARG_OPT_INT_ENUM_VALUE("code", "print at least the severity and the error code identifier. token errors also print line and column.", VELO_LOG_FORMAT_CODE),
+};
+
 velo_arg_option_t *velo_arg_options_init(velo_args_t *out_args, size_t *out_option_count) {
     velo_arg_option_t options[] = {
 
@@ -30,7 +35,7 @@ velo_arg_option_t *velo_arg_options_init(velo_args_t *out_args, size_t *out_opti
         /* diagnostic options */
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--print-measurements", "print time measurement information at the end of the compilation.", out_args->print_measurements),
         VELO_ARG_OPT_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--print-diagnostic-codes", "print diagnostic codes.", out_args->print_diagnostic_codes),
-        VELO_ARG_OPT_STR_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--diagnostic-format", "specify the format of the diagnostic outputs, like errors and warnings.", "normal|code", out_args->diagnostic_format),
+        VELO_ARG_OPT_INT_ENUM_FLAG(VELO_ARG_OPT_GRP_DIAGNOSTICS, "--diagnostic-format", "specify the format of the diagnostic outputs, like errors and warnings.", _diag_frmt_values, out_args->diagnostic_format),
     };
     velo_arg_option_t *options_copy = malloc(sizeof(options));
     if(!options_copy) {
@@ -72,6 +77,30 @@ int32_t velo_arg_option_parse(velo_arg_option_t *options, size_t option_count, c
                         return -1;
                     }
                     *(option->int_flag.param_dst) = integer;
+                    return 2;
+                }
+                case VELO_ARG_OPTION_INT_ENUM_FLAG: {
+                    if(rem_argc < 2) {
+                        velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "the command line option '%s' was invalid because its parameter was not provided", option->command);
+                        return -1;
+                    }
+
+                    //validate the parameter
+                    int64_t found = -1;
+                    for(int64_t vi = 0; vi < option->int_enum_flag.value_count; vi++) {
+                        if(strcmp(option->int_enum_flag.values[vi].value_key, rem_argv[1]) == 0) {
+                            found = 1;
+                            found = vi;
+                            break;
+                        }
+                    }
+                    if(found == -1) {
+                        velo_log_err(VELO_DIAG_CODE_MALFORMED_COMMAND_LINE_OPTION, "the parameter of the command line option '%s' did not match any of its valid values", option->command);
+                        return -1;
+                    }
+
+                    //set the value
+                    *(option->int_enum_flag.param_dst) = option->int_enum_flag.values[found].value;
                     return 2;
                 }
                 default:
