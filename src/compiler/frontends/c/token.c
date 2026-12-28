@@ -229,29 +229,14 @@ size_t parse_comment(const char *c) {
     return c - start;
 }
 
-size_t parse_h_char_header_name(const char *c) {
-    const char *start = c;
+size_t parse_header_name(const char *c, char stop_char) {
+    const char *start = ++c;
     while(*c) {
         if(*c == '\n') {
             break;
         }
 
-        if(*c == '>') {
-            c++;
-            break;
-        }
-        c++;
-    }
-    return c - start;
-}
-
-size_t parse_q_char_header_name(const char *c) {
-    const char *start = c;
-    while(*c) {
-        if(*c == '\n') {
-            break;
-        }
-        if(*c == '"') {
+        if(*c == stop_char) {
             c++;
             break;
         }
@@ -301,12 +286,12 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
         //check header names
         if(mode == VELO_C_PASRE_MODE_HEADER_NAME) {
             if(ch == '<') {
-                size_t len = parse_h_char_header_name(c);
+                size_t len = parse_header_name(c, '>');
                 tok_add(VELO_C_TOK_PP_H_HEADER_NAME, len);
                 cur_advance(len);
                 continue;
             } else if(ch == '"') {
-                size_t len = parse_q_char_header_name(c);
+                size_t len = parse_header_name(c, '"');
                 tok_add(VELO_C_TOK_PP_Q_HEADER_NAME, len);
                 cur_advance(len);
                 continue;
