@@ -70,11 +70,19 @@ typedef enum velo_c_token_type_t {
     VELO_C_TOK_HASH_HASH,
 
     //misc
+    VELO_C_TOK_PP_H_HEADER_NAME,
+    VELO_C_TOK_PP_Q_HEADER_NAME,
     VELO_C_TOK_SPACE,
     VELO_C_TOK_NEWLINE,
     VELO_C_TOK_EOF,
     VELO_C_TOK_PP_OTHER, // a non-whitespace token
 } velo_c_token_type_t;
+
+typedef enum velo_c_parse_mode_t {
+    VELO_C_PARSE_MODE_NORMAL,
+    VELO_C_PARSE_MODE_MACRO,
+    VELO_C_PASRE_MODE_HEADER_NAME,
+} velo_c_parse_mode_t;
 
 typedef struct velo_c_token_t {
     velo_c_token_type_t type;

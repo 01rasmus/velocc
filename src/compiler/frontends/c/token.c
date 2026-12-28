@@ -229,10 +229,42 @@ size_t parse_comment(const char *c) {
     return c - start;
 }
 
+size_t parse_h_char_header_name(const char *c) {
+    const char *start = c;
+    while(*c) {
+        if(*c == '\n') {
+            break;
+        }
+
+        if(*c == '>') {
+            c++;
+            break;
+        }
+        c++;
+    }
+    return c - start;
+}
+
+size_t parse_q_char_header_name(const char *c) {
+    const char *start = c;
+    while(*c) {
+        if(*c == '\n') {
+            break;
+        }
+        if(*c == '"') {
+            c++;
+            break;
+        }
+        c++;
+    }
+    return c - start;
+}
+
 velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
     velo_c_token_t *tokens = NULL;
     int32_t pass = 1;
 
+    velo_c_parse_mode_t mode = VELO_C_PARSE_MODE_NORMAL;
     size_t col = 1;
     size_t line = 1;
     const char *c = content;
@@ -252,6 +284,10 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
         if(newline_len) {
             tok_add(VELO_C_TOK_NEWLINE, newline_len);
             cur_advance(newline_len);
+
+            //reset the mode to normal.
+            //a macro define ends at a new line
+            mode = VELO_C_PARSE_MODE_NORMAL;
             continue;
         }
 
@@ -263,6 +299,19 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
         }
 
         //check header names
+        if(mode == VELO_C_PASRE_MODE_HEADER_NAME) {
+            if(ch == '<') {
+                size_t len = parse_h_char_header_name(c);
+                tok_add(VELO_C_TOK_PP_H_HEADER_NAME, len);
+                cur_advance(len);
+                continue;
+            } else if(ch == '"') {
+                size_t len = parse_q_char_header_name(c);
+                tok_add(VELO_C_TOK_PP_Q_HEADER_NAME, len);
+                cur_advance(len);
+                continue;
+            }
+        }
 
         //check character literal
 
@@ -286,6 +335,17 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
             if(velo_unicode_is_valid_indent(unicode, 1, dec_bytes)) {
                 size_t len = parse_identifier(c);
                 tok_add(VELO_C_TOK_IDENTIFIER, len);
+
+                //check if we are in macro mode and the identifier was "include"
+                //then we set the mode to header mode, that means that we can now
+                //read h-char-sequence and q-char-sequence tokens
+                const char *match = "include";
+                size_t match_len = strlen(match);
+                if(mode == VELO_C_PARSE_MODE_MACRO && len == match_len && strncmp(match, c, match_len) == 0) {
+                    mode = VELO_C_PASRE_MODE_HEADER_NAME;
+                }
+
+                //lastly, advance the cursor
                 cur_advance(len);
                 continue;
             }
@@ -301,16 +361,23 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
 
         //check punctuators
         size_t found_match = 0;
+        size_t punct_index = 0;
         for(size_t i = 0; i < sizeof(punctuator_matches) / sizeof(*punctuator_matches); i++) {
             size_t str_len = strlen(punctuator_matches[i].match);
             if(strncmp(punctuator_matches[i].match, c, str_len) == 0) {
                 tok_add(punctuator_matches[i].type, str_len);
                 found_match = str_len;
+                punct_index = i;
                 break;
             }
         }
         if(found_match) {
             cur_advance(found_match);
+
+            //check if the punctuator was a hash, then we set the mode to macro
+            if(punctuator_matches[punct_index].type == VELO_C_TOK_HASH) {
+                mode = VELO_C_PARSE_MODE_MACRO;
+            }
             continue;
         }
 
