@@ -4,40 +4,92 @@
 #include <stdio.h>
 #include <errno.h>
 #include <string.h>
+#include <stdarg.h>
+#include "common/mem/mem.h"
 #include "unicode.h"
 #include "str.h"
 
-char *velo_str_from_file(const char *path, const char **out_err) {
-    errno = 0;
-    FILE *file = NULL;
-    char *content = NULL;
-
-    file = fopen(path, "rb");
+velo_file_t *velo_fopenf_rb(const char *format, ...) {
+    velo_file_t *file = malloc(sizeof(velo_file_t));
     if(!file) {
         goto err;
     }
+    memset(file, 0, sizeof(*file));
+    
+    va_list lists[2];
+    va_start(lists[0], format);
+    va_copy(lists[1], lists[0]);
+    
+    //allocate path string
+    size_t len = vsnprintf(NULL, 0, format, lists[0]);
+    file->path = calloc(1, len + 1);
+    if(!file->path) {
+        goto err;
+    }
+    vsnprintf(file->path, len + 1, format, lists[1]);
 
-    fseek(file, 0, SEEK_END);
-    size_t length = ftell(file) + 1;
-    fseek(file, 0, SEEK_SET);
-    content = malloc(length);
+    //open file
+    file->file = fopen(file->path, "rb");
+    if(!file->file) {
+        goto err;
+    }
+
+    //find directory
+    size_t dir_len;
+    const char *dir = strrchr(file->path, '/');
+    if(dir == NULL) {
+        dir = ".";
+        dir_len = 1;
+    } else {
+        dir--;
+        dir_len = dir - file->path;
+    }
+    file->dir = malloc(dir_len + 1);
+    if(!file->dir) {
+        goto err;
+    }
+    snprintf(file->dir, dir_len + 1, "%.*s", (int)dir_len, file->path);
+
+    //done
+    va_end(lists[0]);
+    va_end(lists[1]);
+    return file;
+err:
+    va_end(lists[0]);
+    va_end(lists[1]);
+    velo_fclose(file);
+    return NULL;
+}
+
+char *velo_str_from_file(velo_file_t *file, velo_mem_ctx_t *mem_ctx) {
+    errno = 0;
+    char *content = NULL;
+
+    fseek(file->file, 0, SEEK_END);
+    size_t length = ftell(file->file) + 1;
+    fseek(file->file, 0, SEEK_SET);
+    content = velo_mem_alloc(mem_ctx, length);
     if(!content) {
         goto err;
     }
-    fread(content, 1, length, file);
-    fclose(file);
+    fread(content, 1, length, file->file);
     content[length - 1] = '\0';
     return content;
 err:
-    if(file) {
-        fclose(file);
-    }
-    free(content);
-
-    if(out_err && errno) {
-        *out_err = strerror(errno);
-    }
     return NULL;
+}
+
+void velo_fclose(velo_file_t *file) {
+    if(!file) {
+        return;
+    }
+
+    free(file->dir);
+    free(file->path);
+    if(file->file) {
+        fclose(file->file);
+    }
+    free(file);
 }
 
 int velo_str_ends_with(const char *str, const char *match) {

@@ -1,10 +1,10 @@
-#include "common/diagnostic.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
+#include "common/mem/mem.h"
 #include "compiler/ir/module.h"
 #include "compiler/ir/func.h"
 #include "compiler/ir/reg.h"
 #include "compiler/ir/bb.h"
-#include "common/arr.h"
-#include "common/log.h"
 #include "emit.h"
 
 typedef struct velo_bf_block_t {
@@ -36,9 +36,9 @@ typedef struct velo_bf_block_t {
         goto err; \
     }
     
-velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint64_t tape_len) {
+velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_name, uint64_t tape_len, velo_mem_ctx_t *translation_unit_mem_ctx) {
     
-    velo_bf_block_t *blocks = NULL;
+    velo_bf_block_t *blocks = velo_mem_valloc(translation_unit_mem_ctx, sizeof(velo_bf_block_t));
     velo_ir_module_t *mod = velo_ir_module_new();
     if(!mod) {
         velo_log_err(VELO_DIAG_CODE_NULL_IR_MODULE, "failed to allocate ir module");
@@ -68,7 +68,7 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
     tape_reg = velo_ir_bb_emit_call(current_bb, VELO_IR_TYPE_PTR, "memset", (velo_ir_reg_t *[]){ tape_reg, val, len }, 3);
     ASSERT_REG(tape_reg);
     
-    for(size_t i = 0; i < velo_arr_len(tokens); i++) {
+    for(size_t i = 0; i < velo_mem_vlen(tokens); i++) {
         velo_bf_token_t *tok = &tokens[i];
 
         switch(tok->type) {
@@ -139,14 +139,11 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
                     .start = start,
                     .end = end,
                 };
-                if(!velo_arr_push(blocks, block)) {
-                    velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "unable to allocate memory for bf block");
-                    goto err;
-                }
+                velo_mem_vpush(blocks, block);
                 break;
             }
             case VELO_BF_TOK_BRACKET_CLOSE: {
-                velo_bf_block_t block = velo_arr_pop(blocks);
+                velo_bf_block_t block = velo_mem_vpop(blocks);
                 ASSERT_INS_RES(velo_ir_bb_emit_jump(current_bb, block.start, &tape_reg, 1));
                 current_bb = block.end;
                 tape_reg = velo_ir_bb_emit_arg(current_bb, VELO_IR_TYPE_PTR);
@@ -161,10 +158,8 @@ velo_ir_module_t *velo_bf_emit_ir(velo_bf_token_t *tokens, const char *entry_nam
         }
     }
 
-    velo_arr_free(blocks);
     return mod;
 err:
     velo_ir_module_free(mod);
-    velo_arr_free(blocks);
     return NULL;
 }

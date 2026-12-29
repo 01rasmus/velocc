@@ -1,25 +1,29 @@
 #include <inttypes.h>
-#include "common/arr.h"
+#include <string.h>
+#include "common/mem/mem.h"
+#include "compiler/target/file.h"
 #include "cli/args.h"
-#include "common/measure.h"
 #include "validate.h"
 #include "token.h"
 #include "emit.h"
 #include "bf.h"
 
-velo_ir_module_t *velo_bf_compile(const char *filename, const char *content, velo_args_t *args, velo_measurements_t *measurements) {
-    velo_bf_token_t *tokens = NULL;
-    velo_ir_module_t *module = NULL;
-
+velo_ir_module_t *velo_bf_compile(const char *filename, velo_args_t *args, velo_measurements_t *measurements) {
+    velo_mem_ctx_t *translation_unit_mem = velo_mem_ctx_new();
+    velo_target_file_t file = velo_target_read_file(filename, strlen(filename), "", VELO_FOPEN_TYPE_ROOT, NULL, translation_unit_mem);
+    if(!file.contents || !file.path) {
+        goto cleanup;
+    }
+    
     //tokenize the contents
     velo_measure_start(measurements, VELO_MEASUREMENT_TOKENIZATION);
-    tokens = velo_bf_tokenize(filename, content);
+    velo_bf_token_t *tokens = velo_bf_tokenize(file.path, file.contents, translation_unit_mem);
     if(!tokens) {
         goto cleanup;
     }
 
     //validate the tokens
-    if(!velo_bf_validate_tokens(tokens)) {
+    if(!velo_bf_validate_tokens(tokens, translation_unit_mem)) {
         goto cleanup;
     }
     velo_measure_stop(measurements, VELO_MEASUREMENT_TOKENIZATION);
@@ -36,10 +40,10 @@ velo_ir_module_t *velo_bf_compile(const char *filename, const char *content, vel
     
     //emit ir
     velo_measure_start(measurements, VELO_MEASUREMENT_IR_CONSTRUCTION);
-    module = velo_bf_emit_ir(tokens, entry, tape_len);
+    velo_ir_module_t *module = velo_bf_emit_ir(tokens, entry, tape_len, translation_unit_mem);
     velo_measure_stop(measurements, VELO_MEASUREMENT_IR_CONSTRUCTION);
 
 cleanup:
-    velo_arr_free(tokens);
+    velo_mem_free(translation_unit_mem);
     return module;
 }

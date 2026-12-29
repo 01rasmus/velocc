@@ -1,12 +1,11 @@
-#include "common/diagnostic.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
+#include "common/mem/mem.h"
 #include "compiler/target/target.h"
 #include "compiler/ir/func.h"
 #include "compiler/ir/ins.h"
 #include "compiler/ir/reg.h"
 #include "compiler/ir/bb.h"
-#include "common/btree.h"
-#include "common/arr.h"
-#include "common/log.h"
 #include "linearscan.h"
 
 typedef struct collect_ctx_t {
@@ -19,7 +18,7 @@ static void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_r
 
     if(def_reg && !def_reg->def) {
         def_reg->def = ctx->ins_count;
-        velo_arr_push(ctx->regs, def_reg);
+        velo_mem_vpush(ctx->regs, def_reg);
     }
 
     for(size_t i = 0; i < used_regs_n; i++) {
@@ -27,9 +26,9 @@ static void _process(const velo_ir_ins_t *ins, velo_ir_reg_t *def_reg, velo_ir_r
     }
 }
 
-static velo_ir_reg_t **_collect_registers(velo_ir_func_t *func) {
+static velo_ir_reg_t **_collect_registers(velo_ir_func_t *func, velo_mem_ctx_t *regalloc_mem_ctx) {
     collect_ctx_t ctx = {
-        .regs = NULL,
+        .regs = velo_mem_valloc(regalloc_mem_ctx, sizeof(velo_ir_reg_t *)),
         .ins_count = 1
     };
 
@@ -38,7 +37,7 @@ static velo_ir_reg_t **_collect_registers(velo_ir_func_t *func) {
             velo_ir_ins_enumerate_registers(ins, _process, &ctx);
         }
 
-        for(size_t i = 0; i < velo_btree_len(bb->liveness.live_out); i++) {
+        for(size_t i = 0; i < velo_mem_vlen(bb->liveness.live_out); i++) {
             bb->liveness.live_out[i]->last_used = ctx.ins_count;
         }
     }
@@ -56,7 +55,7 @@ static int32_t _scan_registers(velo_ir_reg_t **collected_regs, const velo_target
         goto cleanup;
     }
     
-    for(size_t i = 0; i < velo_arr_len(collected_regs); i++) {
+    for(size_t i = 0; i < velo_mem_vlen(collected_regs); i++) {
         velo_ir_reg_t *r = collected_regs[i];
 
         //find unused slot
@@ -88,7 +87,8 @@ cleanup:
 
 int32_t velo_regalloc_linearscan(velo_ir_func_t *func, const velo_target_t *target) {
     int32_t res = 1;
-    velo_ir_reg_t **collected_regs = _collect_registers(func);
+    velo_mem_ctx_t *regalloc_mem_ctx = velo_mem_ctx_new();
+    velo_ir_reg_t **collected_regs = _collect_registers(func, regalloc_mem_ctx);
     if(!collected_regs) {
         velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "unable to collect registers for function '%s'", func->name);
         res = 0;
@@ -101,6 +101,6 @@ int32_t velo_regalloc_linearscan(velo_ir_func_t *func, const velo_target_t *targ
     }
 
 cleanup:
-    velo_arr_free(collected_regs);
+    velo_mem_free(regalloc_mem_ctx);
     return res;
 }

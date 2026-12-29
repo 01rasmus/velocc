@@ -1,8 +1,8 @@
 #include <stdlib.h>
 #include <string.h>
-#include "common/diagnostic.h"
-#include "common/log.h"
-#include "common/str.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
+#include "common/text/str.h"
 #include "option.h"
 #include "args.h"
 

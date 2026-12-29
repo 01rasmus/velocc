@@ -1,11 +1,11 @@
 #include <stdint.h>
 #include <ctype.h>
 #include <string.h>
-#include "common/diagnostic.h"
-#include "common/unicode.h"
-#include "common/arr.h"
-#include "common/log.h"
-#include "common/str.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
+#include "common/text/unicode.h"
+#include "common/text/str.h"
+#include "common/mem/mem.h"
 #include "token.h"
 
 typedef struct velo_c_token_match_t {
@@ -14,12 +14,7 @@ typedef struct velo_c_token_match_t {
 } velo_c_token_match_t;
 
 #define tok_add(TYPE, LEN) \
-    do { \
-        if(!velo_arr_push(tokens, ((velo_c_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN), .col = col, .line = line }))) { \
-            velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory parsing \"%s\"", filename); \
-            goto err; \
-        } \
-    } while(0)
+    velo_mem_vpush(tokens, ((velo_c_token_t){ .file = filename, .type = (TYPE), .str = c, .str_len = (LEN), .col = col, .line = line }))
 
 #define tok_match(MATCH, TYPE) \
     { .match = (MATCH), .type = (TYPE) }
@@ -230,7 +225,7 @@ size_t parse_comment(const char *c) {
 }
 
 size_t parse_header_name(const char *c, char stop_char) {
-    const char *start = ++c;
+    const char *start = c++;
     while(*c) {
         if(*c == '\n') {
             break;
@@ -245,8 +240,8 @@ size_t parse_header_name(const char *c, char stop_char) {
     return c - start;
 }
 
-velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
-    velo_c_token_t *tokens = NULL;
+velo_c_token_t *velo_c_tokenize(const char *filename, const char *content, velo_mem_ctx_t *translation_unit_mem_ctx) {
+    velo_c_token_t *tokens = velo_mem_valloc(translation_unit_mem_ctx, sizeof(velo_c_token_t));
     int32_t pass = 1;
 
     velo_c_parse_mode_t mode = VELO_C_PARSE_MODE_NORMAL;
@@ -373,13 +368,68 @@ velo_c_token_t *velo_c_tokenize(const char *filename, const char *content) {
     }
     
     tok_add(VELO_C_TOK_EOF, 0);
-
+    
     if(!pass) {
         goto err;
     }
 
     return tokens;
 err:
-    velo_arr_free(tokens);
     return NULL;
+}
+
+const velo_c_token_t *velo_c_tok_stream_next(const velo_c_token_t *stream, int32_t skip_spaces, int32_t skip_newlines) {
+    while(1) {
+        if(stream->type == VELO_C_TOK_EOF) {
+            break;
+        }
+        stream++;
+        if(skip_spaces && stream->type == VELO_C_TOK_SPACE) {
+            continue;
+        }
+        if(skip_newlines && stream->type == VELO_C_TOK_NEWLINE) {
+            continue;
+        }
+        break;
+    }
+    return stream;
+}
+
+const velo_c_token_t *velo_c_tok_stream_next_line(const velo_c_token_t *stream) {
+    while(1) {
+        if(stream->type == VELO_C_TOK_EOF) {
+            break;
+        }
+        if(stream->type == VELO_C_TOK_NEWLINE) {
+            break;
+        }
+        stream++;
+    }
+    return stream;
+}
+
+int32_t velo_c_tok_is_type(const velo_c_token_t *tok, velo_c_token_type_t type) {
+    if(!tok) {
+        return 0;
+    }
+    return tok->type == type;
+}
+
+int32_t velo_c_tok_is_ident(const velo_c_token_t *tok, const char *str) {
+    if(tok->type != VELO_C_TOK_IDENTIFIER) {
+        return 0;
+    }
+    if(tok->str_len != strlen(str)) {
+        return 0;
+    }
+    if(strncmp(tok->str, str, tok->str_len) != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+void velo_c_tok_print(const velo_c_token_t *stream) {
+    for(const velo_c_token_t *tok = stream; tok->type != VELO_C_TOK_EOF; tok++) {
+        printf("%.*s", (int)tok->str_len, tok->str);
+    }
 }

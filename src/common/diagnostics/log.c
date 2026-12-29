@@ -2,9 +2,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "common/text/unicode.h"
 #include "cli/args.h"
-#include "diagnostic.h"
-#include "unicode.h"
 #include "log.h"
 
 static velo_log_format_t _velo_log_format = VELO_LOG_FORMAT_DEFAULT;

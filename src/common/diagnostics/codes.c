@@ -1,4 +1,4 @@
-#include "diagnostic.h"
+#include "codes.h"
 
 const char *velo_diagnostic_code_str_long(velo_diagnostic_code_t code) {
     switch(code) {

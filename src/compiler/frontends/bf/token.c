@@ -1,17 +1,12 @@
 #include <stdint.h>
-#include "common/arr.h"
-#include "common/log.h"
-#include "common/str.h"
+#include "common/text/str.h"
 #include "token.h"
 
 #define tok_add(TYPE) \
-    if(!velo_arr_push(tokens, ((velo_bf_token_t){ .col = col, .line = line, .file = filename, .str = c, .str_len = 1, .type = (TYPE) }))) { \
-        velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory parsing \"%s\"", filename); \
-        pass = 0; \
-    }
+    velo_mem_vpush(tokens, ((velo_bf_token_t){ .col = col, .line = line, .file = filename, .str = c, .str_len = 1, .type = (TYPE) }))
 
-velo_bf_token_t *velo_bf_tokenize(const char *filename, const char *content) {
-    velo_bf_token_t *tokens = NULL;
+velo_bf_token_t *velo_bf_tokenize(const char *filename, const char *content, velo_mem_ctx_t *translation_unit_mem_ctx) {
+    velo_bf_token_t *tokens = velo_mem_valloc(translation_unit_mem_ctx, sizeof(velo_bf_token_t));
     int32_t pass = 1;
 
     size_t col = 1;
@@ -92,6 +87,5 @@ velo_bf_token_t *velo_bf_tokenize(const char *filename, const char *content) {
 
     return tokens;
 err:
-    velo_arr_free(tokens);
     return NULL;
 }

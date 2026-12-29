@@ -37,6 +37,11 @@
     X(C_FLOAT_LITERAL_OUT_OF_RANGE,                     0x0C0000A, "floating point literal is out of range") \
     X(C_INTEGER_LITERAL_OUT_OF_RANGE,                   0x0C0000B, "integer literal is out of range") \
     X(C_INVALID_TOKEN,                                  0x0C0000C, "invalid token") \
+    X(C_UNEXPECTED_TOKEN,                               0x0C0000D, "unexpected token") \
+    X(C_UNEXPECTED_EOF_TOKEN,                           0x0C0000E, "unexpected EOF token") \
+    X(C_INVALID_PP_DIRECTIVE,                           0x0C0000F, "invalid preprocessor directive") \
+    X(C_UNOPENED_COND_DIRECTIVE,                        0x0C00010, "unopened preprocessor conditional directive") \
+    X(C_UNCLOSED_COND_DIRECTIVE,                        0x0C00011, "unclosed preprocessor conditional directive") \
     X(BF_UNCLOSED_BRACKET,                              0xBF00000, "trying to close an unopened bracket") \
     X(BF_CLOSING_UNOPENED_BRACKET,                      0xBF00001, "unclosed bracket")
 
@@ -45,6 +50,13 @@ typedef enum velo_diagnostic_code_t {
     DIAGNOSTIC_CODES(X)
     #undef X
 } velo_diagnostic_code_t;
+
+typedef enum velo_exit_code_t {
+    VELO_EXIT_OK = 0,
+    VELO_EXIT_ERR_ARGS,
+    VELO_EXIT_ERR_IO,
+    VELO_EXIT_ERR_COMPILE
+} velo_exit_code_t;
 
 const char *velo_diagnostic_code_str_long(velo_diagnostic_code_t code);
 const char *velo_diagnostic_code_str_short(velo_diagnostic_code_t code);

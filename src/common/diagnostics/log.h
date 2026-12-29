@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
-#include "diagnostic.h"
+#include "codes.h"
 
 #define VELO_NAME             "velocc: "
 #define VELO_RESET            "\x1B[0m"

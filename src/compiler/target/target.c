@@ -1,5 +1,6 @@
 #include <inttypes.h>
 #include <string.h>
+#include "common/diagnostics/log.h"
 #include "compiler/ir/module.h"
 #include "compiler/ir/func.h"
 #include "compiler/ir/ins.h"
@@ -7,7 +8,6 @@
 #include "aarch64/targets.h"
 #include "compiler/ir/reg.h"
 #include "x86_64/targets.h"
-#include "common/log.h"
 #include "target.h"
 
 static int32_t emit_function(FILE *f, const velo_target_emitter_callbacks_t *cb, velo_ir_func_t *fn, const velo_target_t *target) {

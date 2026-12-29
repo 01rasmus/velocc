@@ -1,6 +1,6 @@
 #include <stdio.h>
-#include "common/diagnostic.h"
-#include "common/log.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
 #include "rawr.h"
 
 #if defined(__WIN32)

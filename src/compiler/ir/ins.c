@@ -1,11 +1,11 @@
-#include "common/mem.h"
+#include "common/mem/mem.h"
 #include "module.h"
 #include "func.h"
 #include "ins.h"
 #include "bb.h"
 
 velo_ir_ins_t *velo_ir_ins_new(const velo_ir_bb_t *bb) {
-    return velo_mem_calloc(bb->func->module->mem_ctx, 1, sizeof(velo_ir_ins_t));
+    return velo_mem_calloc(bb->func->module->ir_mem_ctx, 1, sizeof(velo_ir_ins_t));
 }
 
 velo_ir_reg_t **velo_ir_ins_copy_args(velo_mem_ctx_t *mem_ctx, velo_ir_reg_t **args, size_t count) {

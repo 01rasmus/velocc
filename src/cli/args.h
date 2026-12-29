@@ -1,6 +1,7 @@
 #pragma once
 #include <stdio.h>
 #include <stdint.h>
+#include "common/mem/mem.h"
 
 #define VELO_VERSION    "0.1.0"
 
@@ -35,9 +36,8 @@ typedef struct velo_args_t {
     int64_t diagnostic_format;
 } velo_args_t;
 
-velo_args_t velo_args_init();
+velo_args_t velo_args_init(velo_mem_ctx_t *global_mem_ctx);
 int32_t velo_args_evaluate_args(velo_args_t *args);
 int32_t velo_args_show_help(FILE *stream, const char *bin, velo_arg_option_t *options, size_t option_count);
 int32_t velo_args_show_version(FILE *stream);
 int32_t velo_args_parse(velo_args_t *args, int argc, char **argv);
-void velo_args_deinit(velo_args_t *args);

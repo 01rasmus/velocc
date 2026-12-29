@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
-#include "common/mem.h"
+#include "common/mem/mem.h"
 #include "reg.h"
 
 typedef struct velo_ir_ins_t velo_ir_ins_t;

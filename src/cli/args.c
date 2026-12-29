@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "compiler/target/target.h"
-#include "common/arr.h"
-#include "common/log.h"
+#include "common/diagnostics/log.h"
+#include "common/mem/mem.h"
 #include "option.h"
 #include "rawr.h"
 #include "args.h"
@@ -17,8 +17,10 @@
 
 static const char *repo_link = "https://github.com/01rasmus/velocc";
 
-velo_args_t velo_args_init() {
-    return (velo_args_t){0};
+velo_args_t velo_args_init(velo_mem_ctx_t *global_mem_ctx) {
+    return (velo_args_t){
+        .files = velo_mem_valloc(global_mem_ctx, sizeof(char *)),
+    };
 }
 
 int32_t velo_args_evaluate_args(velo_args_t *args) {
@@ -163,10 +165,7 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
         }
 
         //otherwise its a file
-        if(!velo_arr_push(args->files, arg)) {
-            velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory trying to parse command line arguments");
-            goto err;
-        }
+        velo_mem_vpush(args->files, arg);
         i++;
     }
 
@@ -179,14 +178,6 @@ int32_t velo_args_parse(velo_args_t *args, int argc, char **argv) {
     free(options);
     return 1;
 err:
-    velo_args_deinit(args);
     free(options);
     return 0;
-}
-
-void velo_args_deinit(velo_args_t *args) {
-    velo_arr_free(args->files);
-
-    //reset
-    *args = (velo_args_t){0};
 }

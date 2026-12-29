@@ -1,12 +1,12 @@
 #include <inttypes.h>
 #include <stdint.h>
+#include "common/diagnostics/log.h"
 #include "compiler/target/target.h"
 #include "compiler/ir/module.h"
 #include "compiler/ir/func.h"
 #include "compiler/ir/reg.h"
 #include "compiler/ir/ins.h"
 #include "compiler/ir/bb.h"
-#include "common/log.h"
 #include "llvm.h"
 
 const char *llvm_type(velo_ir_type_t type) {

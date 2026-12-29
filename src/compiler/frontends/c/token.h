@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+typedef struct velo_mem_ctx_t velo_mem_ctx_t;
+
 typedef enum velo_c_token_int_suffix_t {
     VELO_C_TOK_INT_SUF_U       = 0x1,      /* unsigned 'U' or 'u' */
     VELO_C_TOK_INT_SUF_L       = 0x2,      /* long 'L' or 'l' */
@@ -103,4 +105,11 @@ typedef struct velo_c_token_t {
     } constant;
 } velo_c_token_t;
 
-velo_c_token_t *velo_c_tokenize(const char *filename, const char *content);
+velo_c_token_t *velo_c_tokenize(const char *filename, const char *content, velo_mem_ctx_t *translation_unit_mem_ctx);
+
+const velo_c_token_t *velo_c_tok_stream_next(const velo_c_token_t *stream, int32_t skip_spaces, int32_t skip_newlines);
+const velo_c_token_t *velo_c_tok_stream_next_line(const velo_c_token_t *stream);
+int32_t velo_c_tok_is_type(const velo_c_token_t *tok, velo_c_token_type_t type);
+int32_t velo_c_tok_is_ident(const velo_c_token_t *tok, const char *str);
+
+void velo_c_tok_print(const velo_c_token_t *stream);

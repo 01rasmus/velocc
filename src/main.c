@@ -1,18 +1,18 @@
-#include "common/diagnostic.h"
+#include "common/diagnostics/measure.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
 #include "compiler/target/target.h"
+#include "common/mem/mem.h"
 #include "compiler/compiler.h"
-#include "common/measure.h"
-#include "common/arr.h"
-#include "common/log.h"
-#include "common/res.h"
 #include "cli/args.h"
 #include "cli/rawr.h"
 
 int main(int argc, char **argv) {
 
     //setup
+    velo_mem_ctx_t *global_mem_ctx = velo_mem_ctx_new();
     velo_exit_code_t res = VELO_EXIT_OK;
-    velo_args_t args = velo_args_init();
+    velo_args_t args = velo_args_init(global_mem_ctx);
     velo_measurements_t measurements = {0};
 
     //parse arguments
@@ -61,14 +61,14 @@ int main(int argc, char **argv) {
     }
 
     //check if there were any files
-    if(velo_arr_len(args.files) == 0) {
+    if(velo_mem_vlen(args.files) == 0) {
         velo_log_err(VELO_DIAG_CODE_NO_INPUT_FILES, "no input files");
         res = VELO_EXIT_ERR_ARGS;
         goto done;
     }
 
     //compile each file
-    for(size_t i = 0; i < velo_arr_len(args.files); i++) {
+    for(size_t i = 0; i < velo_mem_vlen(args.files); i++) {
         if(!velo_compile(args.files[i], target, &args, &measurements)) {
             res = VELO_EXIT_ERR_COMPILE;
         }
@@ -86,9 +86,9 @@ int main(int argc, char **argv) {
     }
 
 done:
-    velo_args_deinit(&args);
     if(res != VELO_EXIT_OK && velo_log_get_format() == VELO_LOG_FORMAT_DEFAULT) {
         fprintf(stderr, VELO_BOLD "compilation terminated.\n" VELO_RESET);
     }
+    velo_mem_free(global_mem_ctx);
     return res;
 }

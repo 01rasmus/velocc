@@ -1,8 +1,24 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
-char *velo_str_from_file(const char *path, const char **out_err);
+typedef struct velo_mem_ctx_t velo_mem_ctx_t;
+
+/* file io */
+
+typedef struct velo_file_t {
+    char *dir;
+    char *path;
+    FILE *file;
+} velo_file_t;
+
+velo_file_t *velo_fopenf_rb(const char *format, ...);
+char *velo_str_from_file(velo_file_t *file, velo_mem_ctx_t *mem_ctx);
+void velo_fclose(velo_file_t *file);
+
+/* strings */
+
 int velo_str_ends_with(const char *str, const char *match);
 uint64_t velo_str_fnv1a_hash(const char *str);
 uint64_t velo_mem_fnv1a_hash(const void *src, size_t n);

@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include "common/mem/mem.h"
 
 typedef enum velo_bf_token_type_t {
     VELO_BF_TOK_ARR_RIGHT,
@@ -24,5 +25,4 @@ typedef struct velo_bf_token_t {
     int64_t value;
 } velo_bf_token_t;
 
-velo_bf_token_t *velo_bf_tokenize(const char *filename, const char *content);
-velo_bf_token_t *velo_bf_normalize_tokens(velo_bf_token_t *input);
+velo_bf_token_t *velo_bf_tokenize(const char *filename, const char *content, velo_mem_ctx_t *translation_unit_mem_ctx);

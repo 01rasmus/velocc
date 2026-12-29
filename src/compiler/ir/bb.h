@@ -24,9 +24,7 @@ typedef struct velo_ir_bb_predecessor_t {
 
 typedef struct velo_ir_bb_liveness_t {
     velo_ir_reg_t **def_reg;
-    size_t def_reg_n;
     velo_ir_reg_t **used_reg;
-    size_t used_reg_n;
 
     //in/out
     velo_ir_reg_t **live_in;

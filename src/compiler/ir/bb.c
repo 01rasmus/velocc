@@ -1,7 +1,7 @@
 #include "compiler/ir/ins.h"
 #include "compiler/ir/reg.h"
-#include "common/list.h"
-#include "common/mem.h"
+#include "common/mem/list.h"
+#include "common/mem/mem.h"
 #include "module.h"
 #include "func.h"
 #include "bb.h"
@@ -19,7 +19,7 @@ velo_ir_bb_t *velo_ir_bb_new(velo_ir_func_t *func) {
 }
 
 int32_t velo_ir_bb_add_predecessor_edge(velo_ir_bb_t *dst, velo_ir_bb_t *src, velo_ir_reg_t **termination_args) {
-    velo_ir_bb_predecessor_t *pred = velo_mem_calloc(src->func->module->mem_ctx, 1, sizeof(velo_ir_bb_predecessor_t));
+    velo_ir_bb_predecessor_t *pred = velo_mem_calloc(src->func->module->ir_mem_ctx, 1, sizeof(velo_ir_bb_predecessor_t));
     if(!pred) {
         return 0;
     }
@@ -268,7 +268,7 @@ velo_ir_reg_t *velo_ir_bb_emit_call(velo_ir_bb_t *bb, velo_ir_type_t ret_type, c
             .symbol = symbol,
             .ret = reg,
             .argc = argc,
-            .args = velo_ir_ins_copy_args(bb->func->module->mem_ctx, args, argc),
+            .args = velo_ir_ins_copy_args(bb->func->module->ir_mem_ctx, args, argc),
         }
     };
     if(!ins->call.args) {
@@ -294,7 +294,7 @@ int32_t velo_ir_bb_emit_jump(velo_ir_bb_t *bb, velo_ir_bb_t *destination_block, 
         .jump = {
             .block = destination_block,
             .argc = argc,
-            .args = velo_ir_ins_copy_args(bb->func->module->mem_ctx, args, argc),
+            .args = velo_ir_ins_copy_args(bb->func->module->ir_mem_ctx, args, argc),
         }
     };
     if(argc && !ins->jump.args) {
@@ -320,10 +320,10 @@ int32_t velo_ir_bb_emit_branch(velo_ir_bb_t *bb, velo_ir_condition_t cnd_type, v
             .condition = condition,
             .dst_if_true = dst_if_true,
             .if_true_argc = if_true_argc,
-            .if_true_args = velo_ir_ins_copy_args(bb->func->module->mem_ctx, if_true_args, if_true_argc),
+            .if_true_args = velo_ir_ins_copy_args(bb->func->module->ir_mem_ctx, if_true_args, if_true_argc),
             .dst_if_false = dst_if_false,
             .if_false_argc = if_false_argc,
-            .if_false_args = velo_ir_ins_copy_args(bb->func->module->mem_ctx, if_false_args, if_false_argc),
+            .if_false_args = velo_ir_ins_copy_args(bb->func->module->ir_mem_ctx, if_false_args, if_false_argc),
         }
     };
     if(!ins->branch.if_false_args || !ins->branch.if_true_args) {

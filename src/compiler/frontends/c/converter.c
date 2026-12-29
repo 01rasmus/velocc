@@ -4,9 +4,9 @@
 #include <string.h>
 #include <inttypes.h>
 #include <errno.h>
-#include "common/arr.h"
-#include "common/diagnostic.h"
-#include "common/log.h"
+#include "common/diagnostics/codes.h"
+#include "common/diagnostics/log.h"
+#include "common/mem/mem.h"
 #include "converter.h"
 #include "token.h"
 
@@ -241,11 +241,11 @@ cleanup:
     return res;
 }
 
-velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t *in) {
-    velo_c_token_t *out = NULL;
+velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t *in, velo_mem_ctx_t *translation_unit_mem_ctx) {
+    velo_c_token_t *out = velo_mem_valloc(translation_unit_mem_ctx, sizeof(velo_c_token_t));
 
     int32_t passed = 1;
-    for(size_t i = 0; i < velo_arr_len(in); i++) {
+    for(size_t i = 0; i < velo_mem_vlen(in); i++) {
         velo_c_token_t tok = in[i];
 
         switch(tok.type) {
@@ -253,10 +253,7 @@ velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t
             case VELO_C_TOK_PP_NUMBER: {
                 velo_c_token_t num;
                 if(velo_c_convert_pp_number(&tok, &num)) {
-                    if(!velo_arr_push(out, num)) {
-                        velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory converting tokens for \"%s\"", filename);
-                        goto err;
-                    }
+                    velo_mem_vpush(out, num);
                 } else {
                     passed = 0;
                 }
@@ -269,10 +266,7 @@ velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t
             }
 
             default: {
-                if(!velo_arr_push(out, tok)) {
-                    velo_log_err(VELO_DIAG_CODE_OUT_OF_MEMORY, "out of memory converting tokens for \"%s\"", filename);
-                    goto err;
-                }
+                velo_mem_vpush(out, tok);
                 break;
             }
         }
@@ -284,6 +278,5 @@ velo_c_token_t *velo_c_convert_tokens(const char *filename, const velo_c_token_t
 
     return out;
 err:
-    velo_arr_free(out);
     return NULL;
 }
