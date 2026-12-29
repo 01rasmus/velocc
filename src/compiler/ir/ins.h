@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
-#include "common/arena.h"
+#include "common/mem.h"
 #include "reg.h"
 
 typedef struct velo_ir_ins_t velo_ir_ins_t;
@@ -143,5 +143,5 @@ typedef struct velo_ir_ins_t {
 } velo_ir_ins_t;
 
 velo_ir_ins_t *velo_ir_ins_new(const velo_ir_bb_t *bb);
-velo_ir_reg_t **velo_ir_ins_copy_args(velo_arena_allocator_t *allocator, velo_ir_reg_t **args, size_t count);
+velo_ir_reg_t **velo_ir_ins_copy_args(velo_mem_ctx_t *mem_ctx, velo_ir_reg_t **args, size_t count);
 void velo_ir_ins_enumerate_registers(velo_ir_ins_t *ins, velo_ir_ins_on_reg_callback_t on_regs, void *user);

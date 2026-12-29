@@ -26,6 +26,7 @@ typedef enum velo_log_format_t {
 typedef enum velo_log_type_t {
     VELO_LOG_TYPE_INFO = 0,
     VELO_LOG_TYPE_ERROR,
+    VELO_LOG_TYPE_FATAL_ERROR,
     VELO_LOG_TYPE_WARNING,
     VELO_LOG_TYPE_DEBUG,
     VELO_LOG_TYPE_RAWR,
@@ -48,6 +49,8 @@ typedef enum velo_log_type_t {
     
 void velo_log_token_underlined(velo_log_type_t type, velo_diagnostic_code_t code, size_t line, size_t col, const char *file, const char *start, size_t underlined_length, const char *format, ...);
 void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const char *format, ...);
+
+_Noreturn void velo_panic(velo_diagnostic_code_t code);
 
 /**
  * the `TOKEN` argument has to be token-like.

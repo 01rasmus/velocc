@@ -1,6 +1,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "cli/args.h"
 #include "diagnostic.h"
 #include "unicode.h"
@@ -45,7 +46,7 @@ void velo_log_internal(velo_log_type_t type, velo_diagnostic_code_t code, const 
         fputs(velo_diagnostic_code_str_long(code), stderr);
     }
     if(_velo_print_diagnostic_codes) {
-        fprintf(stderr, VELO_BOLD " [0x%08X]\n" VELO_RESET, code);
+        fprintf(stderr, VELO_BOLD " [0x%07X]\n" VELO_RESET, code);
     } else {
         fputc('\n', stderr);
     }
@@ -79,7 +80,11 @@ void velo_log_token_underlined(velo_log_type_t type, velo_diagnostic_code_t code
     } else {
         fputs(velo_diagnostic_code_str_long(code), stderr);
     }
-    fprintf(stderr, VELO_BOLD " [0x%08X]\n" VELO_RESET, code);
+    if(_velo_print_diagnostic_codes) {
+        fprintf(stderr, VELO_BOLD " [0x%07X]\n" VELO_RESET, code);
+    } else {
+        fputc('\n', stderr);
+    }
 
     int line_str_len = snprintf(NULL, 0, "%zu", line);
     fputc(' ', stderr);
@@ -123,6 +128,11 @@ void velo_log_token_underlined(velo_log_type_t type, velo_diagnostic_code_t code
     fprintf(stderr, VELO_RESET "\n");
 }
 
+_Noreturn void velo_panic(velo_diagnostic_code_t code) {
+    velo_log_internal(VELO_LOG_TYPE_FATAL_ERROR, code, NULL);
+    exit(EXIT_FAILURE);
+}
+
 const char *velo_log_type_str(velo_log_type_t type, int32_t uppercase) {
     if(uppercase) {
         switch(type) {
@@ -131,6 +141,7 @@ const char *velo_log_type_str(velo_log_type_t type, int32_t uppercase) {
             case VELO_LOG_TYPE_WARNING: return "WARN";
             case VELO_LOG_TYPE_DEBUG: return "DEBUG";
             case VELO_LOG_TYPE_RAWR: return "RAWR";
+            case VELO_LOG_TYPE_FATAL_ERROR: return "FATAL_ERROR";
         }
     }
 
@@ -139,6 +150,7 @@ const char *velo_log_type_str(velo_log_type_t type, int32_t uppercase) {
         case VELO_LOG_TYPE_WARNING: return VELO_BOLD VELO_NAME VELO_YELLOW "warning: " VELO_RESET;
         case VELO_LOG_TYPE_DEBUG: return VELO_BOLD VELO_NAME VELO_CYAN "debug: " VELO_RESET;
         case VELO_LOG_TYPE_RAWR: return VELO_BOLD VELO_NAME VELO_GREEN "rawr: " VELO_RESET;
+        case VELO_LOG_TYPE_FATAL_ERROR: return VELO_BOLD VELO_NAME VELO_RED "fatal error: " VELO_RESET;
         default:
         case VELO_LOG_TYPE_INFO: return VELO_BOLD VELO_NAME VELO_WHITE "info: " VELO_RESET;
     }

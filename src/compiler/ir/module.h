@@ -1,12 +1,12 @@
 #pragma once
 #include <stdint.h>
-#include "common/arena.h"
+#include "common/mem.h"
 
 typedef struct velo_ir_func_t velo_ir_func_t;
 typedef struct velo_ir_reg_t velo_ir_reg_t;
 
 typedef struct velo_ir_module_t {
-    velo_arena_allocator_t *allocator;
+    velo_mem_ctx_t *mem_ctx;
 
     //linked lists
     velo_ir_func_t *fn_first;

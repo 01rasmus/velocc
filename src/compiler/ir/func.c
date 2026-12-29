@@ -17,7 +17,7 @@ err:
 }
 
 velo_ir_bb_t *velo_ir_func_alloc_bb(velo_ir_func_t *func) {
-    velo_ir_bb_t *bb = velo_aa_calloc(func->module->allocator, 1, sizeof(velo_ir_bb_t));
+    velo_ir_bb_t *bb = velo_mem_calloc(func->module->mem_ctx, 1, sizeof(velo_ir_bb_t));
     if(!bb) {
         return NULL;
     }
