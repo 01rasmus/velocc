@@ -39,9 +39,10 @@
     X(C_INVALID_TOKEN,                                  0x0C0000C, "invalid token") \
     X(C_UNEXPECTED_TOKEN,                               0x0C0000D, "unexpected token") \
     X(C_UNEXPECTED_EOF_TOKEN,                           0x0C0000E, "unexpected EOF token") \
-    X(C_INVALID_PP_DIRECTIVE,                           0x0C0000F, "invalid preprocessor directive") \
-    X(C_UNOPENED_COND_DIRECTIVE,                        0x0C00010, "unopened preprocessor conditional directive") \
-    X(C_UNCLOSED_COND_DIRECTIVE,                        0x0C00011, "unclosed preprocessor conditional directive") \
+    X(C_INVALID_PP_DIRECTIVE,                           0x0C0000F, "invalid preprocessing directive") \
+    X(C_UNOPENED_COND_DIRECTIVE,                        0x0C00010, "unopened preprocessing conditional directive") \
+    X(C_UNCLOSED_COND_DIRECTIVE,                        0x0C00011, "unclosed preprocessing conditional directive") \
+    X(C_EXTRA_TOKS_AFTER_PP_DIRECTIVE,                  0x0C00012, "extra tokens after preprocessing directive") \
     X(BF_UNCLOSED_BRACKET,                              0xBF00000, "trying to close an unopened bracket") \
     X(BF_CLOSING_UNOPENED_BRACKET,                      0xBF00001, "unclosed bracket")
 

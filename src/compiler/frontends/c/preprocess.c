@@ -1,9 +1,15 @@
+#include <errno.h>
+#include <string.h>
 #include "compiler/target/file.h"
 #include "common/diagnostics/codes.h"
 #include "common/diagnostics/log.h"
+#include "common/mem/mem.h"
 #include "preprocess.h"
 #include "token.h"
 #include "c.h"
+
+static int32_t pp_replace_identifier(const velo_c_token_t *stream, size_t stack_len, velo_c_translation_ctx_t *ctx);
+static int32_t parse_pp_tokens(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx);
 
 static int32_t _macro_cmpr(const void *a, const void *b) {
     const velo_c_macro_t *lhs = a;
@@ -18,180 +24,229 @@ static int32_t _macro_cmpr(const void *a, const void *b) {
     return strncmp(lhs->name, rhs->name, rhs->name_len);
 }
 
-static int32_t _parse_pp_tokens(velo_c_translation_ctx_t *ctx, const velo_c_token_t *in);
+static const velo_c_token_t *parse_include_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
 
-static const velo_c_token_t *_parse_include(velo_c_translation_ctx_t *ctx, const velo_c_token_t *tok) {
+    //get new file
     velo_target_file_t file = {0};
-    const velo_c_token_t *header_name_tok;
-    if(velo_c_tok_is_ident(tok, "include")) {
-        
-        header_name_tok = velo_c_tok_stream_next(tok, 1, 0);
-        if(velo_c_tok_is_type(header_name_tok, VELO_C_TOK_PP_H_HEADER_NAME)) {
-            file = velo_target_read_file(header_name_tok->str + 1, header_name_tok->str_len - 2, "", VELO_FOPEN_TYPE_SYSTEM, NULL, ctx->mem_ctx);
-        } else if(velo_c_tok_is_type(header_name_tok, VELO_C_TOK_PP_Q_HEADER_NAME)) {
-            file = velo_target_read_file(header_name_tok->str + 1, header_name_tok->str_len - 2, "", VELO_FOPEN_TYPE_LOCAL, NULL, ctx->mem_ctx);
-        } else if(velo_c_tok_is_type(header_name_tok, VELO_C_TOK_EOF)) {
-            velo_log_token_errf(tok, VELO_DIAG_CODE_C_UNEXPECTED_EOF_TOKEN, "unexpected EOF token after \"%.*s\"", (int)tok->str_len, tok->str);
-            ctx->res = 0;
-        } else {
-            velo_log_token_errf(header_name_tok, VELO_DIAG_CODE_C_UNEXPECTED_TOKEN, "expected a header name token");
-            ctx->res = 0;
-        }
+    const velo_c_token_t *file_tok = velo_c_tok_stream_next(stream, 1, 0);
+    errno = 0;
+    
+    if(velo_c_tok_is_type(file_tok, VELO_C_TOK_PP_H_HEADER_NAME)) {
+        file = velo_target_read_file(file_tok->str + 1, file_tok->str_len - 2, "", VELO_FOPEN_TYPE_SYSTEM, NULL, ctx->mem_ctx);
+    } else if(velo_c_tok_is_type(file_tok, VELO_C_TOK_PP_Q_HEADER_NAME)) {
+        file = velo_target_read_file(file_tok->str + 1, file_tok->str_len - 2, "", VELO_FOPEN_TYPE_LOCAL, NULL, ctx->mem_ctx);
+    } else if(velo_c_tok_is_type(file_tok, VELO_C_TOK_EOF)) {
+        velo_log_token_errf(stream, VELO_DIAG_CODE_C_UNEXPECTED_EOF_TOKEN, "unexpected EOF token after \"%.*s\"", (int)stream->str_len, stream->str);
+        ctx->res = 0;
     } else {
-        return NULL;
+        velo_log_token_errf(file_tok, VELO_DIAG_CODE_C_UNEXPECTED_TOKEN, "expected a header name token");
+        ctx->res = 0;
     }
 
     if(!file.contents || !file.path) {
-        return header_name_tok;
+        if(errno) {
+            velo_log_token_errf(file_tok, VELO_DIAG_CODE_FILE_IO_ERROR, "unable to open '%.*s': %s", (int)file_tok->str_len - 2, file_tok->str + 1, strerror(errno));
+        } else {
+            velo_log_token_errf(file_tok, VELO_DIAG_CODE_FILE_IO_ERROR, "unable to open '%.*s'", (int)file_tok->str_len - 2, file_tok->str + 1);
+        }
+        return file_tok + 1;
     }
-
     velo_c_token_t *tokens = velo_c_tokenize(file.path, file.contents, ctx->mem_ctx);
     if(!tokens) {
         ctx->res = 0;
     } else {
-        if(!_parse_pp_tokens(ctx, tokens)) {
+        if(!parse_pp_tokens(tokens, ctx)) {
             ctx->res = 0;
         }
     }
-    return header_name_tok;
+    return file_tok + 1;
 }
 
-static const velo_c_token_t *_parse_ifndef_ifdef(velo_c_translation_ctx_t *ctx, const velo_c_token_t *tok) {
-    int32_t is_ifndef = velo_c_tok_is_ident(tok, "ifndef");
-    int32_t is_ifdef = velo_c_tok_is_ident(tok, "ifdef");
-    if(!is_ifndef && !is_ifdef) {
-        return NULL;
-    }
-    const velo_c_token_t *orig = tok;
+static const velo_c_token_t *parse_define_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
+    const velo_c_token_t *name_tok = velo_c_tok_stream_next(stream, 1, 0);
+    stream = name_tok + 1;
 
-    //if it doesnt exist, we should just continue normally
-    tok = velo_c_tok_stream_next(tok, 1, 0);
-    if(tok->type == VELO_C_TOK_EOF) {
-        return orig;
-    }
-    
-    velo_mem_vpush(ctx->cond_directive_stack, *orig);
-    velo_c_macro_t key = (velo_c_macro_t){.name = tok->str, .name_len = tok->str_len};
-    velo_c_macro_t *macro = velo_mem_vfind(ctx->macros, &key, _macro_cmpr);
-    int32_t should_continue = (is_ifndef && !macro) || (is_ifdef && macro);
-    if(should_continue) {
-        return orig;
+    //if it is a non-functional style macro
+    if(velo_c_tok_is_type(stream, VELO_C_TOK_SPACE)) {
+
+        const velo_c_token_t *start = stream + 1;
+        const velo_c_token_t *end = velo_c_tok_stream_next_line(start); //this will now point onto the newline token, make sure caller does not skip this token
+        velo_c_macro_t key = {
+            .name = name_tok->str,
+            .name_len = name_tok->str_len,
+            .replacement_list = start,
+            .replacement_count = end - start,
+        };
+        velo_mem_vins(ctx->macros, &key, _macro_cmpr);
+        return end;
     }
 
-    //otherwise we need to find the next directive that can change the behaviour
-    int64_t depth = 1;
-    while(tok->type != VELO_C_TOK_EOF) {
-        const velo_c_token_t *next = tok + 1;
-        printf("> %.*s\n", (int)next->str_len, next->str);
-        
-        if(velo_c_tok_is_ident(next, "if") || velo_c_tok_is_ident(next, "ifdef") || velo_c_tok_is_ident(next, "ifndef")) {
-            depth++;
-            continue;
-        }
-
-        if(velo_c_tok_is_ident(next, "endif") || velo_c_tok_is_ident(next, "else") || velo_c_tok_is_ident(next, "elif")) {
-            printf("ENDIF!!!!!!!!\n");
-            depth--;
-        }
-
-        if(depth == 0) {
-            printf("WE ARE ALSO FREAKING DONE!!\n");
-            break;
-        }
-        tok = next;
-    }
-
-    return tok;
+    velo_log_err(VELO_DIAG_CODE_UNIMPLEMENTED_FEATURE, "function style macros arent implemented yet");
+    return stream;
 }
 
-static const velo_c_token_t *_parse_endif(velo_c_translation_ctx_t *ctx, const velo_c_token_t *tok) {
-    if(!velo_c_tok_is_ident(tok, "endif")) {
-        return NULL;
-    }
-
-    if(velo_mem_vlen(ctx->cond_directive_stack)) {
-        velo_mem_vpop(ctx->cond_directive_stack);
-    } else {
-        velo_log_token_errf(tok, VELO_DIAG_CODE_C_UNOPENED_COND_DIRECTIVE, "#endif without #if");
-        ctx->res = 0;
-    }
-    return tok++;
-}
-
-static const velo_c_token_t *_parse_define(velo_c_translation_ctx_t *ctx, const velo_c_token_t *tok) {
-    if(!velo_c_tok_is_ident(tok, "define")) {
-        return NULL;
-    }
-
-    const velo_c_token_t *macro_name = velo_c_tok_stream_next(tok, 1, 0);
-    velo_c_macro_t macro = {
-        .name = macro_name->str,
-        .name_len = macro_name->str_len,
-    };
-
-    printf("WTf!\n");
-    velo_mem_vins(ctx->macros, &macro, _macro_cmpr);
-    printf("WTf!\n");
-    return tok;
-}
-
-static const velo_c_token_t *_parse_undef(velo_c_translation_ctx_t *ctx, const velo_c_token_t *tok) {
-    if(!velo_c_tok_is_ident(tok, "undef")) {
-        return NULL;
-    }
-
-    const velo_c_token_t *macro_name = velo_c_tok_stream_next(tok, 1, 0);
+static const velo_c_token_t *parse_undef_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
+    const velo_c_token_t *name_tok = velo_c_tok_stream_next(stream, 1, 0);
     velo_c_macro_t key = {
-        .name = macro_name->str,
-        .name_len = macro_name->str_len,
+        .name = name_tok->str,
+        .name_len = name_tok->str_len,
     };
     velo_mem_vdel(ctx->macros, &key, _macro_cmpr);
-    return tok;
+    return name_tok;
 }
 
-static int32_t _parse_pp_tokens(velo_c_translation_ctx_t *ctx, const velo_c_token_t *in) {
-    while(in->type != VELO_C_TOK_EOF) {
-        switch(in->type) {
-            case VELO_C_TOK_HASH: {
+static const velo_c_token_t *parse_pp_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
+    if(velo_c_tok_is_ident(stream, "define")) {
+        return parse_define_directive(++stream, ctx);
+    } else if(velo_c_tok_is_ident(stream, "include")) {
+        return parse_include_directive(++stream, ctx);
+    } else if(velo_c_tok_is_ident(stream, "undef")) {
+        return parse_undef_directive(++stream, ctx);
+    } else {
+        velo_log_token_err(stream, VELO_DIAG_CODE_C_INVALID_PP_DIRECTIVE);
+        ctx->res = 0;
+        return stream;
+    }
+}
 
-                const velo_c_token_t *next = velo_c_tok_stream_next(in, 1, 0);
-                printf("LKASJDLAKSDJ %.*s\n", (int)next->str_len, next->str);
-                const velo_c_token_t *res_tok = _parse_include(ctx, next);
-                if(!res_tok) {
-                    res_tok = _parse_ifndef_ifdef(ctx, next);
+static void insert_macro_tokens(velo_c_macro_t *macro, velo_c_translation_ctx_t *ctx) {
+    for(size_t i = 0; i < macro->replacement_count; i++) {
+
+        if(!pp_replace_identifier(&macro->replacement_list[i], velo_mem_vlen(ctx->macro_use_stack), ctx)) {
+            velo_mem_vpush(ctx->processed_tokens, macro->replacement_list[i]);
+        }
+    }
+}
+
+static int32_t pp_replace_identifier(const velo_c_token_t *stream, size_t stack_len, velo_c_translation_ctx_t *ctx) {
+    if(stream->type != VELO_C_TOK_IDENTIFIER) {
+        return 0;
+    }
+
+    velo_c_macro_t key = {
+        .name = stream->str,
+        .name_len = stream->str_len,
+    };
+    velo_c_macro_t *macro = velo_mem_vfind(ctx->macros, &key, _macro_cmpr);
+    if(!macro) {
+        return 0;
+    }
+
+    ptrdiff_t macro_index = macro - ctx->macros;
+    for(size_t i = 0; i < velo_mem_vlen(ctx->macro_use_stack); i++) {
+        if(ctx->macro_use_stack[i] == macro_index) {
+            return 0;
+        }
+    }
+
+    velo_mem_vpush(ctx->macro_use_stack, macro_index);
+    insert_macro_tokens(macro, ctx);
+    velo_mem_vset_len(ctx->macro_use_stack, stack_len);
+    return 1;
+}
+
+static int32_t parse_pp_tokens(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
+
+    velo_c_parse_mode_t mode = VELO_C_PARSE_MODE_NEWLINE;
+    velo_mem_vset_len(ctx->macro_use_stack, 0);
+    while(stream->type != VELO_C_TOK_EOF) {
+        switch(stream->type) {
+
+            //set the state to newline if on a newline
+            case VELO_C_TOK_NEWLINE: {
+                if(mode != VELO_C_PARSE_MODE_MACRO_AFTER) {
+                    velo_mem_vpush(ctx->processed_tokens, *stream);
                 }
-                if(!res_tok) {
-                    res_tok = _parse_endif(ctx, next);
-                }
-                if(!res_tok) {
-                    res_tok = _parse_define(ctx, next);
-                }
-                if(!res_tok) {
-                    res_tok = _parse_undef(ctx, next);
-                }
-                
-                if(!res_tok) {
-                    velo_log_token_err(next, VELO_DIAG_CODE_C_INVALID_PP_DIRECTIVE);
-                    ctx->res = 0;
-                }
-                in = res_tok ? res_tok : in;
-                
-                //continue until we hit newline or eof
-                in = velo_c_tok_stream_next_line(in);
+                mode = VELO_C_PARSE_MODE_NEWLINE;
+                stream++;
                 break;
             }
-            default:
-                velo_mem_vpush(ctx->processed_tokens, *in);
+
+            //spaces does not affect the mode
+            case VELO_C_TOK_SPACE: {
+                velo_mem_vpush(ctx->processed_tokens, *stream);
+                stream++;
                 break;
+            }
+
+            case VELO_C_TOK_HASH: {
+
+                //set the mode to macro, only if the mode is currently
+                //set to newline.
+                if(mode == VELO_C_PARSE_MODE_NEWLINE) {
+                    mode = VELO_C_PARSE_MODE_MACRO;
+                } else {
+                    velo_mem_vpush(ctx->processed_tokens, *stream);
+                }
+                stream++;
+                break;
+            }
+
+            case VELO_C_TOK_IDENTIFIER: {
+
+                //if we are in macro mode, we need to check
+                //the identifier against the preprocessing
+                //directives to see if one matches
+                if(mode == VELO_C_PARSE_MODE_MACRO) {
+                    const velo_c_token_t *new_stream = parse_pp_directive(stream, ctx);
+
+                    //check if we actually consumed anything, if not,
+                    //we most likely hit an invalid directive. at that
+                    //point, we fast forward to the next newline
+                    if(new_stream == stream) {
+                        stream = velo_c_tok_stream_next_line(stream);
+                        mode = VELO_C_PARSE_MODE_NORMAL;
+                    } else {
+                        stream = new_stream;
+                        mode = VELO_C_PARSE_MODE_MACRO_AFTER;
+                    }
+                    break;
+                }
+
+                //if it isnt a macro, it is a normal identifier, which can be replaced
+                //by a defined macro
+                velo_mem_vset_len(ctx->macro_use_stack, 0);
+                if(pp_replace_identifier(stream, 0, ctx)) {
+                    stream++;
+                    break;
+                }
+                
+                //otherwise, let it fall through because it
+                //should act as any other remaining token type
+            }
+            default: {
+
+                /*
+                    altough if the mode is "MACRO_AFTER", we have trailing tokens behind the
+                    directive, which "should" produce a warning, or at least gcc and clang
+                    does. the idea is that the macro parser should stop just at the newline,
+                    which makes this while loop reset the mode when it goes into the
+                    VELO_C_TOK_NEWLINE case. that means that if all tokens were consumed, we
+                    shouldnt get here.
+                    
+                    this also means that we actually need to fast forward to the next newline
+                 */
+                if(mode == VELO_C_PARSE_MODE_MACRO_AFTER) {
+                    velo_log_token_warn(stream, VELO_DIAG_CODE_C_EXTRA_TOKS_AFTER_PP_DIRECTIVE);
+                    stream = velo_c_tok_stream_next_line(stream);
+                    mode = VELO_C_PARSE_MODE_NORMAL;
+                    break;
+                }
+                
+                mode = VELO_C_PARSE_MODE_NORMAL;
+                velo_mem_vpush(ctx->processed_tokens, *stream);
+                stream++;
+                break;
+            }
         }
-        in++;
     }
+    
     return 1;
 }
 
 int32_t velo_c_preprocess(const char *filename, const velo_c_token_t *in, velo_c_translation_ctx_t *ctx) {
     
-    if(!_parse_pp_tokens(ctx, in)) {
+    if(!parse_pp_tokens(in, ctx)) {
         goto err;
     }
 

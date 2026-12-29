@@ -16,6 +16,7 @@ velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_m
     ctx.processed_tokens = velo_mem_valloc(ctx.mem_ctx, sizeof(velo_c_token_t));
     ctx.cond_directive_stack = velo_mem_valloc(ctx.mem_ctx, sizeof(velo_c_token_t));
     ctx.macros = velo_mem_valloc(ctx.mem_ctx, sizeof(velo_c_macro_t));
+    ctx.macro_use_stack = velo_mem_valloc(ctx.mem_ctx, sizeof(ptrdiff_t));
     
     //tokenize the contents
     velo_target_file_t file = velo_target_read_file(filename, strlen(filename), "", VELO_FOPEN_TYPE_ROOT, NULL, ctx.mem_ctx);
@@ -29,12 +30,12 @@ velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_m
     }
 
     //preprocess the tokens
-    //if(!velo_c_preprocess(filename, tokens, &ctx)) {
-    //    goto cleanup;
-    //}
+    if(!velo_c_preprocess(filename, tokens, &ctx)) {
+        goto cleanup;
+    }
     
     //convert the tokens
-    tokens = velo_c_convert_tokens(filename, tokens, ctx.mem_ctx);
+    tokens = velo_c_convert_tokens(filename, ctx.processed_tokens, ctx.mem_ctx);
     if(!tokens) {
         goto cleanup;
     }

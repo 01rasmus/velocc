@@ -81,8 +81,10 @@ typedef enum velo_c_token_type_t {
 } velo_c_token_type_t;
 
 typedef enum velo_c_parse_mode_t {
+    VELO_C_PARSE_MODE_NEWLINE,
     VELO_C_PARSE_MODE_NORMAL,
     VELO_C_PARSE_MODE_MACRO,
+    VELO_C_PARSE_MODE_MACRO_AFTER,
     VELO_C_PASRE_MODE_HEADER_NAME,
 } velo_c_parse_mode_t;
 

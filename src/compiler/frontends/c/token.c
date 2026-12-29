@@ -396,16 +396,11 @@ const velo_c_token_t *velo_c_tok_stream_next(const velo_c_token_t *stream, int32
 }
 
 const velo_c_token_t *velo_c_tok_stream_next_line(const velo_c_token_t *stream) {
-    while(1) {
-        if(stream->type == VELO_C_TOK_EOF) {
-            break;
-        }
-        if(stream->type == VELO_C_TOK_NEWLINE) {
-            break;
-        }
-        stream++;
+    ptrdiff_t i = 0;
+    while(stream[i].type != VELO_C_TOK_EOF && stream[i].type != VELO_C_TOK_NEWLINE) {
+        i++;
     }
-    return stream;
+    return stream + i;
 }
 
 int32_t velo_c_tok_is_type(const velo_c_token_t *tok, velo_c_token_type_t type) {

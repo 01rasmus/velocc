@@ -8,7 +8,7 @@
     as you need, and then you can free it all at once.
 
     the `velo_mem_free` frees all the memory that was allocated
-    at once.
+    at once, including the vector functions
 
     internally it uses malloc and realloc, and if one of them
     should ever fail by returning NULL, the program exits and
@@ -76,6 +76,9 @@ void velo_mem_free(velo_mem_ctx_t *ctx);
 
 #define velo_mem_vclear(VEC) \
     (velo_mem_vheader(VEC)->length = 0)
+
+#define velo_mem_vset_len(VEC, LEN) \
+    (velo_mem_vheader(VEC)->length = (LEN))
     
 #define velo_mem_vlen(VEC) \
     (velo_mem_vheader(VEC)->length)

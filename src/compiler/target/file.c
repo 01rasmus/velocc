@@ -1,8 +1,6 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <string.h>
-#include "common/diagnostics/codes.h"
-#include "common/diagnostics/log.h"
 #include "common/text/str.h"
 #include "file.h"
 
@@ -51,14 +49,12 @@ velo_target_file_t velo_target_read_file(const char *filename, size_t filename_l
     velo_target_file_t result = {0};
     velo_file_t *file = velo_target_fopen(filename, filename_length, dir, type, target);
     if(!file) {
-        velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "unable to open '%.*s': %s", (int)filename_length, filename, strerror(errno));
         return result;
     }
 
     //read contents
     result.contents = velo_str_from_file(file, translation_unit_mem_ctx);
     if(!result.contents) {
-        velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "unable to read content of file '%.*s'");
         goto err;
     }
 
