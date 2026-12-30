@@ -78,7 +78,9 @@ velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_m
     ctx.macros = velo_mem_valloc(ctx.mem_ctx, sizeof(velo_c_macro_t));
     ctx.macro_use_stack = velo_mem_valloc(ctx.mem_ctx, sizeof(ptrdiff_t));
 
-    //figure out date and time
+    //figure out date and time.
+    //should follow the exact same convention
+    //as the built in C `asctime` function
     struct tm *t = localtime(&(time_t){time(NULL)});
     const char *months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     char builtin_time[11] = {0};
