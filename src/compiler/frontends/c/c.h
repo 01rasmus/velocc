@@ -9,6 +9,7 @@ typedef struct velo_ir_module_t velo_ir_module_t;
 typedef struct velo_args_t velo_args_t;
 
 typedef struct velo_c_macro_t {
+    const velo_c_token_t (*replace_func)(const velo_c_token_t *root_token, velo_mem_ctx_t *translation_unit_mem_ctx);
     const char *name;
     size_t name_len;
     const velo_c_token_t *replacement_list;
@@ -27,4 +28,5 @@ typedef struct velo_c_translation_ctx_t {
     ptrdiff_t *macro_use_stack;  //used to make sure recursive macro expansion doesnt continue forever
 } velo_c_translation_ctx_t;
 
+int32_t velo_c_macro_cmpr(const void *a, const void *b);
 velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_measurements_t *measurements);

@@ -8,21 +8,8 @@
 #include "token.h"
 #include "c.h"
 
-static int32_t pp_replace_identifier(const velo_c_token_t *stream, size_t stack_len, velo_c_translation_ctx_t *ctx);
+static int32_t pp_replace_identifier(const velo_c_token_t *stream, const velo_c_token_t *root_ident_tok, size_t stack_len, velo_c_translation_ctx_t *ctx);
 static int32_t parse_pp_tokens(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx);
-
-static int32_t _macro_cmpr(const void *a, const void *b) {
-    const velo_c_macro_t *lhs = a;
-    const velo_c_macro_t *rhs = b;
-
-    if(lhs->name_len > rhs->name_len) {
-        return 1;
-    }
-    if(lhs->name_len < rhs->name_len) {
-        return -1;
-    }
-    return strncmp(lhs->name, rhs->name, rhs->name_len);
-}
 
 static const velo_c_token_t *parse_include_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
 
@@ -77,7 +64,7 @@ static const velo_c_token_t *parse_define_directive(const velo_c_token_t *stream
             .replacement_list = start,
             .replacement_count = end - start,
         };
-        velo_mem_vins(ctx->macros, &key, _macro_cmpr);
+        velo_mem_vins(ctx->macros, &key, velo_c_macro_cmpr);
         return end;
     }
 
@@ -91,7 +78,7 @@ static const velo_c_token_t *parse_undef_directive(const velo_c_token_t *stream,
         .name = name_tok->str,
         .name_len = name_tok->str_len,
     };
-    velo_mem_vdel(ctx->macros, &key, _macro_cmpr);
+    velo_mem_vdel(ctx->macros, &key, velo_c_macro_cmpr);
     return name_tok;
 }
 
@@ -130,16 +117,25 @@ static const velo_c_token_t *parse_pp_directive(const velo_c_token_t *stream, ve
     }
 }
 
-static void insert_macro_tokens(velo_c_macro_t *macro, velo_c_translation_ctx_t *ctx) {
+static void insert_macro_tokens(velo_c_macro_t *macro, const velo_c_token_t *root_ident_tok, velo_c_translation_ctx_t *ctx) {
+
+    //if it is a replace_func, we should run its function instead.
+    //we need a function due to things like, "__LINE__"
+    //and "__FILE__" being completely dynamic
+    if(macro->replace_func) {
+        velo_mem_vpush(ctx->processed_tokens, macro->replace_func(root_ident_tok, ctx->mem_ctx));
+        return;
+    }
+    
     for(size_t i = 0; i < macro->replacement_count; i++) {
 
-        if(!pp_replace_identifier(&macro->replacement_list[i], velo_mem_vlen(ctx->macro_use_stack), ctx)) {
+        if(!pp_replace_identifier(&macro->replacement_list[i], root_ident_tok, velo_mem_vlen(ctx->macro_use_stack), ctx)) {
             velo_mem_vpush(ctx->processed_tokens, macro->replacement_list[i]);
         }
     }
 }
 
-static int32_t pp_replace_identifier(const velo_c_token_t *stream, size_t stack_len, velo_c_translation_ctx_t *ctx) {
+static int32_t pp_replace_identifier(const velo_c_token_t *stream, const velo_c_token_t *root_ident_tok, size_t stack_len, velo_c_translation_ctx_t *ctx) {
     if(stream->type != VELO_C_TOK_IDENTIFIER) {
         return 0;
     }
@@ -148,7 +144,7 @@ static int32_t pp_replace_identifier(const velo_c_token_t *stream, size_t stack_
         .name = stream->str,
         .name_len = stream->str_len,
     };
-    velo_c_macro_t *macro = velo_mem_vfind(ctx->macros, &key, _macro_cmpr);
+    velo_c_macro_t *macro = velo_mem_vfind(ctx->macros, &key, velo_c_macro_cmpr);
     if(!macro) {
         return 0;
     }
@@ -161,7 +157,7 @@ static int32_t pp_replace_identifier(const velo_c_token_t *stream, size_t stack_
     }
 
     velo_mem_vpush(ctx->macro_use_stack, macro_index);
-    insert_macro_tokens(macro, ctx);
+    insert_macro_tokens(macro, root_ident_tok, ctx);
     velo_mem_vset_len(ctx->macro_use_stack, stack_len);
     return 1;
 }
@@ -227,7 +223,7 @@ static int32_t parse_pp_tokens(const velo_c_token_t *stream, velo_c_translation_
                 //if it isnt a macro, it is a normal identifier, which can be replaced
                 //by a defined macro
                 velo_mem_vset_len(ctx->macro_use_stack, 0);
-                if(pp_replace_identifier(stream, 0, ctx)) {
+                if(pp_replace_identifier(stream, stream, 0, ctx)) {
                     stream++;
                     break;
                 }
