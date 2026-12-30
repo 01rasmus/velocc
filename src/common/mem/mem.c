@@ -3,6 +3,18 @@
 #include "binary.h"
 #include "mem.h"
 
+void *velo_mem_raw_alloc(size_t size) {
+    void *ptr = malloc(size);
+    if(!ptr) {
+        velo_panic(VELO_DIAG_CODE_OUT_OF_MEMORY);
+    }
+    return ptr;
+}
+
+void velo_mem_raw_free(void *ptr) {
+    free(ptr);
+}
+
 #define GET_HEADER(PTR) \
     (((velo_mem_alloc_header_t *)(PTR)) - 1)
 

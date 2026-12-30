@@ -95,6 +95,25 @@ static const velo_c_token_t *parse_undef_directive(const velo_c_token_t *stream,
     return name_tok;
 }
 
+static const velo_c_token_t *parse_error_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
+    char *str = NULL;
+    const velo_c_token_t *end = velo_c_tok_stream_next_line(stream);
+    size_t len = 1;
+    for(const velo_c_token_t *t = stream; t != end; t++) {
+        len += t->str_len;
+    }
+    str = velo_mem_raw_alloc(len);
+    size_t offset = 0;
+    for(const velo_c_token_t *t = stream; t != end; t++) {
+        offset += snprintf(str + offset, len, "%.*s", (int)t->str_len, t->str);
+    }
+    
+    ctx->res = 0;
+    velo_log_token_errf(stream - 1, VELO_DIAG_CODE_C_CUSTOM_PP_ERROR, "#error%s", str);
+    velo_mem_raw_free(str);
+    return end;
+}
+
 static const velo_c_token_t *parse_pp_directive(const velo_c_token_t *stream, velo_c_translation_ctx_t *ctx) {
     if(velo_c_tok_is_ident(stream, "define")) {
         return parse_define_directive(++stream, ctx);
@@ -102,6 +121,8 @@ static const velo_c_token_t *parse_pp_directive(const velo_c_token_t *stream, ve
         return parse_include_directive(++stream, ctx);
     } else if(velo_c_tok_is_ident(stream, "undef")) {
         return parse_undef_directive(++stream, ctx);
+    } else if(velo_c_tok_is_ident(stream, "error")) {
+        return parse_error_directive(++stream, ctx);
     } else {
         velo_log_token_err(stream, VELO_DIAG_CODE_C_INVALID_PP_DIRECTIVE);
         ctx->res = 0;

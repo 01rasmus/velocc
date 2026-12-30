@@ -43,6 +43,7 @@
     X(C_UNOPENED_COND_DIRECTIVE,                        0x0C00010, "unopened preprocessing conditional directive") \
     X(C_UNCLOSED_COND_DIRECTIVE,                        0x0C00011, "unclosed preprocessing conditional directive") \
     X(C_EXTRA_TOKS_AFTER_PP_DIRECTIVE,                  0x0C00012, "extra tokens after preprocessing directive") \
+    X(C_CUSTOM_PP_ERROR,                                0x0C00013, "custom preprocessing error") \
     X(BF_UNCLOSED_BRACKET,                              0xBF00000, "trying to close an unopened bracket") \
     X(BF_CLOSING_UNOPENED_BRACKET,                      0xBF00001, "unclosed bracket")
 

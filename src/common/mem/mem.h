@@ -42,7 +42,25 @@ typedef struct velo_mem_ctx_t {
     size_t len;
 } velo_mem_ctx_t;
 
-/* basic api */
+/* 
+    -- raw memory api --
+
+    these functions should only be used for short lived
+    scenarios where you dont need a whole managed memory
+    context. these need to be manually freed
+*/
+
+void *velo_mem_raw_alloc(size_t size);
+void velo_mem_raw_free(void *ptr);
+
+/* 
+    -- basic api --
+
+    these functions make it easier to manage a lot of
+    allocations together in a managed and shared context.
+    all of the allocated memory can be deallocated with
+    one function.
+ */
 
 velo_mem_ctx_t *velo_mem_ctx_new();
 void *velo_mem_alloc(velo_mem_ctx_t *ctx, size_t size);
@@ -51,7 +69,17 @@ void *velo_mem_realloc(velo_mem_ctx_t *ctx, void *old, size_t new_size);
 void *velo_mem_copy(velo_mem_ctx_t *ctx, void *source, size_t size);
 void velo_mem_free(velo_mem_ctx_t *ctx);
 
-/* vector api */
+/*
+    -- vector api --
+
+    to be able to also have managed arrays
+    and dictionaries, it is also possible
+    to create a vector inside the memory
+    context that is completely managed.
+    the vector is freed as the context is,
+    similarily to how all of the other normal
+    allocation functions are
+*/
 
 #define velo_mem_vheader(VEC) \
     (((velo_mem_vec_header_t *)(VEC)) - 1)
@@ -85,7 +113,9 @@ void velo_mem_free(velo_mem_ctx_t *ctx);
         
 #define velo_mem_vcap(VEC) \
     (velo_mem_vheader(VEC)->capacity)
-    
+
+/* internal functions */
+
 void *_velo_mem_valloc(velo_mem_ctx_t *ctx, size_t capacity, size_t type_size);
 void *_velo_mem_vresize(void *vector);
 void *_velo_mem_vins(void *vector, void *key, int (*comp)(const void *, const void *));
