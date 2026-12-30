@@ -81,12 +81,15 @@ velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_m
     //figure out date and time.
     //should follow the exact same convention
     //as the built in C `asctime` function
-    struct tm *t = localtime(&(time_t){time(NULL)});
-    const char *months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    char builtin_time[11] = {0};
-    char builtin_date[14] = {0};
-    snprintf(builtin_time, sizeof(builtin_time), "\"%.2d:%.2d:%.2d\"", t->tm_hour, t->tm_min, t->tm_sec);
-    snprintf(builtin_date, sizeof(builtin_date), "\"%s %2d %4d\"", months[t->tm_mon], t->tm_mday, t->tm_year + 1900);
+    char builtin_time[11] = "\"00:00:00\"";
+    char builtin_date[14] = "\"Jan  1 1970\"";
+    time_t t = time(NULL);
+    struct tm *lt = NULL;
+    if(t != (time_t)-1 && (lt = localtime(&t))) {
+        const char *months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        snprintf(builtin_time, sizeof(builtin_time), "\"%.2d:%.2d:%.2d\"", lt->tm_hour, lt->tm_min, lt->tm_sec);
+        snprintf(builtin_date, sizeof(builtin_date), "\"%s %2d %4d\"", months[lt->tm_mon], lt->tm_mday, lt->tm_year + 1900);
+    }
     
     //add c predefined macros (see section 6.10.8)
     ADD_BUILTIN_DYN_MACRO("__FILE__", builtin_macro_file);
