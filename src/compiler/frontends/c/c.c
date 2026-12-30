@@ -11,39 +11,6 @@
 #include "token.h"
 #include "c.h"
 
-#define ADD_BUILTIN_DYN_MACRO(NAME, FUNC)  \
-    velo_mem_vins(ctx.macros, &((velo_c_macro_t){.name = (NAME), .name_len = strlen((NAME)), .replace_func = (FUNC)}), velo_c_macro_cmpr)
-    
-const velo_c_token_t builtin_macro_line(const velo_c_token_t *root_tok, velo_mem_ctx_t *translation_unit_mem_ctx) {
-    size_t len = snprintf(NULL, 0, "%zu", root_tok->line) + 1;
-    char *str = velo_mem_valloc(translation_unit_mem_ctx, len);
-    snprintf(str, len, "%zu", root_tok->line);
-    
-    return (velo_c_token_t){
-        .line = root_tok->line,
-        .col = root_tok->col,
-        .file = root_tok->file,
-        .type = VELO_C_TOK_PP_NUMBER,
-        .str = str,
-        .str_len = len - 1,
-    };
-}
-
-const velo_c_token_t builtin_macro_file(const velo_c_token_t *root_tok, velo_mem_ctx_t *translation_unit_mem_ctx) {
-    size_t len = snprintf(NULL, 0, "\"%s\"", root_tok->file) + 1;
-    char *str = velo_mem_valloc(translation_unit_mem_ctx, len);
-    snprintf(str, len, "\"%s\"", root_tok->file);
-    
-    return (velo_c_token_t){
-        .line = root_tok->line,
-        .col = root_tok->col,
-        .file = root_tok->file,
-        .type = VELO_C_TOK_STRING,
-        .str = str,
-        .str_len = len - 1,
-    };
-}
-
 #define ADD_BUILTIN_MACRO(NAME, TYPE, CONST_STRING) \
     velo_mem_vins(ctx.macros, &((velo_c_macro_t){ \
         .name = (NAME), \
@@ -55,6 +22,33 @@ const velo_c_token_t builtin_macro_file(const velo_c_token_t *root_tok, velo_mem
         }}, \
         .replacement_count = 1, \
     }), velo_c_macro_cmpr)
+
+#define ADD_BUILTIN_DYN_MACRO(NAME, FUNC)  \
+    velo_mem_vins(ctx.macros, &((velo_c_macro_t){.name = (NAME), .name_len = strlen((NAME)), .replace_func = (FUNC)}), velo_c_macro_cmpr)
+    
+const velo_c_token_t builtin_macro_line(const velo_c_token_t *root_tok, velo_mem_ctx_t *translation_unit_mem_ctx) {
+    char *str = velo_mem_sprintf(translation_unit_mem_ctx, "%zu", root_tok->line);
+    return (velo_c_token_t){
+        .line = root_tok->line,
+        .col = root_tok->col,
+        .file = root_tok->file,
+        .type = VELO_C_TOK_PP_NUMBER,
+        .str = str,
+        .str_len = strlen(str),
+    };
+}
+
+const velo_c_token_t builtin_macro_file(const velo_c_token_t *root_tok, velo_mem_ctx_t *translation_unit_mem_ctx) {
+    char *str = velo_mem_sprintf(translation_unit_mem_ctx, "\"%s\"", root_tok->file);
+    return (velo_c_token_t){
+        .line = root_tok->line,
+        .col = root_tok->col,
+        .file = root_tok->file,
+        .type = VELO_C_TOK_STRING,
+        .str = str,
+        .str_len = strlen(str),
+    };
+}
 
 int32_t velo_c_macro_cmpr(const void *a, const void *b) {
     const velo_c_macro_t *lhs = a;

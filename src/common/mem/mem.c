@@ -1,3 +1,7 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
 #include "common/diagnostics/codes.h"
 #include "common/diagnostics/log.h"
 #include "binary.h"
@@ -75,6 +79,30 @@ void *velo_mem_copy(velo_mem_ctx_t *ctx, void *source, size_t size) {
     void *new = velo_mem_alloc(ctx, size);
     memcpy(new, source, size);
     return new;
+}
+
+char *velo_mem_strcpy(velo_mem_ctx_t *ctx, const char *str) {
+    return velo_mem_strncpy(ctx, str, strlen(str));
+}
+
+char *velo_mem_strncpy(velo_mem_ctx_t *ctx, const char *str, size_t str_len) {
+    size_t allocation_size = str_len + 1;
+    char *ptr = velo_mem_alloc(ctx, allocation_size);
+    memcpy(ptr, str, str_len);
+    ptr[str_len] = '\0';
+    return ptr;
+}
+
+char *velo_mem_sprintf(velo_mem_ctx_t *ctx, const char *format, ...) {
+    va_list list[2];
+    va_start(list[0], format);
+    va_copy(list[1], list[0]);
+    size_t len = vsnprintf(NULL, 0, format, list[0]) + 1;
+    char *ptr = velo_mem_alloc(ctx, len);
+    vsnprintf(ptr, len, format, list[1]);
+    va_end(list[0]);
+    va_end(list[1]);
+    return ptr;
 }
 
 // void velo_mem_free_one(velo_mem_ctx_t *ctx, void *ptr) {

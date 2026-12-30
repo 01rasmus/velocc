@@ -10,7 +10,7 @@
 #include "str.h"
 
 velo_file_t *velo_fopenf_rb(const char *format, ...) {
-    velo_file_t *file = malloc(sizeof(velo_file_t));
+    velo_file_t *file = velo_mem_raw_alloc(sizeof(velo_file_t));
     if(!file) {
         goto err;
     }
@@ -22,7 +22,7 @@ velo_file_t *velo_fopenf_rb(const char *format, ...) {
     
     //allocate path string
     size_t len = vsnprintf(NULL, 0, format, lists[0]);
-    file->path = calloc(1, len + 1);
+    file->path = velo_mem_raw_alloc(len + 1);
     if(!file->path) {
         goto err;
     }
@@ -44,7 +44,7 @@ velo_file_t *velo_fopenf_rb(const char *format, ...) {
         dir--;
         dir_len = dir - file->path;
     }
-    file->dir = malloc(dir_len + 1);
+    file->dir = velo_mem_raw_alloc(dir_len + 1);
     if(!file->dir) {
         goto err;
     }
@@ -84,12 +84,12 @@ void velo_fclose(velo_file_t *file) {
         return;
     }
 
-    free(file->dir);
-    free(file->path);
+    velo_mem_raw_free(file->dir);
+    velo_mem_raw_free(file->path);
     if(file->file) {
         fclose(file->file);
     }
-    free(file);
+    velo_mem_raw_free(file);
 }
 
 int velo_str_ends_with(const char *str, const char *match) {

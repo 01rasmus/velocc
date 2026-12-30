@@ -67,6 +67,9 @@ void *velo_mem_alloc(velo_mem_ctx_t *ctx, size_t size);
 void *velo_mem_calloc(velo_mem_ctx_t *ctx, size_t nmemb, size_t size);
 void *velo_mem_realloc(velo_mem_ctx_t *ctx, void *old, size_t new_size);
 void *velo_mem_copy(velo_mem_ctx_t *ctx, void *source, size_t size);
+char *velo_mem_strcpy(velo_mem_ctx_t *ctx, const char *str);
+char *velo_mem_strncpy(velo_mem_ctx_t *ctx, const char *str, size_t str_len);
+char *velo_mem_sprintf(velo_mem_ctx_t *ctx, const char *format, ...);
 void velo_mem_free(velo_mem_ctx_t *ctx);
 
 /*
