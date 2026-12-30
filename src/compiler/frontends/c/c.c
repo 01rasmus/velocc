@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <time.h>
+#include <errno.h>
 #include "common/mem/mem.h"
 #include "common/diagnostics/codes.h"
 #include "common/diagnostics/log.h"
@@ -78,6 +79,18 @@ velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_m
     ctx.macros = velo_mem_valloc(ctx.mem_ctx, sizeof(velo_c_macro_t));
     ctx.macro_use_stack = velo_mem_valloc(ctx.mem_ctx, sizeof(ptrdiff_t));
 
+    //tokenize the contents
+    velo_target_file_t file = velo_target_read_file(filename, strlen(filename), "", VELO_FOPEN_TYPE_ROOT, NULL, ctx.mem_ctx);
+    if(!file.contents || !file.path) {
+        velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "unable to open '%s': %s", filename, strerror(errno));
+        ctx.res = 0;
+        goto cleanup;
+    }
+    velo_c_token_t *tokens = velo_c_tokenize(file.path, file.contents, ctx.mem_ctx);
+    if(!tokens) {
+        goto cleanup;
+    }
+    
     //figure out date and time.
     //should follow the exact same convention
     //as the built in C `asctime` function
@@ -106,17 +119,6 @@ velo_ir_module_t *velo_c_compile(const char *filename, velo_args_t *args, velo_m
 
     //add velocc macros
     ADD_BUILTIN_MACRO("__VELOCC__", VELO_C_TOK_PP_NUMBER, "1");
-    
-    //tokenize the contents
-    velo_target_file_t file = velo_target_read_file(filename, strlen(filename), "", VELO_FOPEN_TYPE_ROOT, NULL, ctx.mem_ctx);
-    if(!file.contents || !file.path) {
-        ctx.res = 0;
-        goto cleanup;
-    }
-    velo_c_token_t *tokens = velo_c_tokenize(file.path, file.contents, ctx.mem_ctx);
-    if(!tokens) {
-        goto cleanup;
-    }
 
     //preprocess the tokens
     if(!velo_c_preprocess(filename, tokens, &ctx)) {

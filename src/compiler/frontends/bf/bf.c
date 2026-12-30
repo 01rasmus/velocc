@@ -1,5 +1,7 @@
 #include <inttypes.h>
 #include <string.h>
+#include <errno.h>
+#include "common/diagnostics/log.h"
 #include "common/mem/mem.h"
 #include "compiler/target/file.h"
 #include "cli/args.h"
@@ -10,8 +12,11 @@
 
 velo_ir_module_t *velo_bf_compile(const char *filename, velo_args_t *args, velo_measurements_t *measurements) {
     velo_mem_ctx_t *translation_unit_mem = velo_mem_ctx_new();
+    velo_ir_module_t *module = NULL;
+    
     velo_target_file_t file = velo_target_read_file(filename, strlen(filename), "", VELO_FOPEN_TYPE_ROOT, NULL, translation_unit_mem);
     if(!file.contents || !file.path) {
+        velo_log_err(VELO_DIAG_CODE_FILE_IO_ERROR, "unable to open '%s': %s", filename, strerror(errno));
         goto cleanup;
     }
     
@@ -40,7 +45,7 @@ velo_ir_module_t *velo_bf_compile(const char *filename, velo_args_t *args, velo_
     
     //emit ir
     velo_measure_start(measurements, VELO_MEASUREMENT_IR_CONSTRUCTION);
-    velo_ir_module_t *module = velo_bf_emit_ir(tokens, entry, tape_len, translation_unit_mem);
+    module = velo_bf_emit_ir(tokens, entry, tape_len, translation_unit_mem);
     velo_measure_stop(measurements, VELO_MEASUREMENT_IR_CONSTRUCTION);
 
 cleanup:
